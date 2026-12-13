@@ -2,6 +2,9 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { registerUser } from '../services/authService';
 import { extractErrorMessage } from '../utils/formatters';
+import { PHOTOS } from '../utils/eventMedia';
+import AuthLayout from '../components/AuthLayout';
+import FormField from '../components/FormField';
 import Alert from '../components/Alert';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -13,24 +16,31 @@ export default function RegisterPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+  const [invalidField, setInvalidField] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
   const [submitting, setSubmitting] = useState(false);
+
+  const fail = (field, message) => {
+    setInvalidField(field);
+    setError(message);
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
+    setInvalidField('');
     setSuccessMsg('');
 
     if (!name.trim()) {
-      setError('Name is required');
+      fail('name', 'Name is required');
       return;
     }
     if (!email.trim() || !EMAIL_REGEX.test(email.trim())) {
-      setError('Please enter a valid email address');
+      fail('email', 'Please enter a valid email address');
       return;
     }
     if (password.length < 8) {
-      setError('Password must be at least 8 characters long');
+      fail('password', 'Password must be at least 8 characters long');
       return;
     }
 
@@ -50,76 +60,75 @@ export default function RegisterPage() {
     }
   };
 
+  const passwordLongEnough = password.length >= 8;
+
   return (
-    <div className="mx-auto max-w-md py-8">
-      <div className="rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
-        <h1 className="text-2xl font-extrabold text-slate-900">Create Account</h1>
-        <p className="mt-1 text-sm text-slate-600">
-          Join EventPass to discover and book upcoming events.
-        </p>
+    <AuthLayout
+      photo={PHOTOS.concertPhones}
+      eyebrow="Join EventPass"
+      headline="Concerts, comedy, sports and more — all in one place."
+    >
+      <h1 className="text-3xl font-extrabold tracking-tight text-snow">Create Account</h1>
+      <p className="mt-2 text-sm text-muted">Join EventPass to discover and book upcoming events.</p>
 
-        <Alert type="error" message={error} className="mt-4" />
-        <Alert type="success" message={successMsg} className="mt-4" />
+      <Alert type="error" message={error} className="mt-6" />
+      <Alert type="success" message={successMsg} className="mt-6" />
 
-        <form onSubmit={handleSubmit} noValidate className="mt-6 space-y-4">
-          <div>
-            <label htmlFor="name" className="block text-sm font-semibold text-slate-700">
-              Full Name
-            </label>
-            <input
-              id="name"
-              type="text"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="John Doe"
-              className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-indigo-500 focus:outline-none"
-            />
-          </div>
+      <form onSubmit={handleSubmit} noValidate className="mt-6 space-y-5">
+        <FormField
+          id="name"
+          label="Full Name"
+          icon="user"
+          autoComplete="name"
+          value={name}
+          invalid={invalidField === 'name'}
+          onChange={(e) => setName(e.target.value)}
+          placeholder="Jane Doe"
+        />
+        <FormField
+          id="email"
+          label="Email Address"
+          icon="mail"
+          type="email"
+          autoComplete="email"
+          value={email}
+          invalid={invalidField === 'email'}
+          onChange={(e) => setEmail(e.target.value)}
+          placeholder="jane@example.com"
+        />
+        <FormField
+          id="password"
+          label="Password"
+          icon="lock"
+          type="password"
+          autoComplete="new-password"
+          value={password}
+          invalid={invalidField === 'password'}
+          onChange={(e) => setPassword(e.target.value)}
+          placeholder="Minimum 8 characters"
+          hint={
+            password
+              ? passwordLongEnough
+                ? '✓ Meets the 8 character minimum'
+                : `${8 - password.length} more character${8 - password.length === 1 ? '' : 's'} needed`
+              : 'Use at least 8 characters.'
+          }
+        />
 
-          <div>
-            <label htmlFor="email" className="block text-sm font-semibold text-slate-700">
-              Email Address
-            </label>
-            <input
-              id="email"
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="john@example.com"
-              className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-indigo-500 focus:outline-none"
-            />
-          </div>
+        <button type="submit" disabled={submitting} className="btn-primary w-full py-3">
+          {submitting && (
+            <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
+          )}
+          {submitting ? 'Creating Account...' : 'Create Account'}
+        </button>
+      </form>
 
-          <div>
-            <label htmlFor="password" className="block text-sm font-semibold text-slate-700">
-              Password
-            </label>
-            <input
-              id="password"
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="Minimum 8 characters"
-              className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-indigo-500 focus:outline-none"
-            />
-          </div>
-
-          <button
-            type="submit"
-            disabled={submitting}
-            className="w-full rounded-xl bg-indigo-600 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-700 disabled:opacity-60"
-          >
-            {submitting ? 'Creating Account...' : 'Create Account'}
-          </button>
-        </form>
-
-        <p className="mt-6 text-center text-sm text-slate-600">
-          Already have an account?{' '}
-          <Link to="/login" className="font-semibold text-indigo-600 hover:underline">
-            Sign In
-          </Link>
-        </p>
-      </div>
-    </div>
+      <p className="mt-8 text-center text-sm text-muted">
+        Already have an account?{' '}
+        <Link to="/login" className="font-semibold text-lavender hover:text-snow hover:underline">
+          Sign In
+        </Link>
+      </p>
+    </AuthLayout>
   );
 }

@@ -3,6 +3,9 @@ import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { loginUser } from '../services/authService';
 import { useAuth } from '../hooks/useAuth';
 import { extractErrorMessage } from '../utils/formatters';
+import { PHOTOS } from '../utils/eventMedia';
+import AuthLayout from '../components/AuthLayout';
+import FormField from '../components/FormField';
 import Alert from '../components/Alert';
 
 export default function LoginPage() {
@@ -13,6 +16,7 @@ export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+  const [invalidFields, setInvalidFields] = useState({});
   const [submitting, setSubmitting] = useState(false);
 
   const from = location.state?.from?.pathname || '/';
@@ -21,7 +25,9 @@ export default function LoginPage() {
     e.preventDefault();
     setError('');
 
-    if (!email.trim() || !password) {
+    const missing = { email: !email.trim(), password: !password };
+    setInvalidFields(missing);
+    if (missing.email || missing.password) {
       setError('Email and password are required');
       return;
     }
@@ -40,60 +46,54 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="mx-auto max-w-md py-8">
-      <div className="rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
-        <h1 className="text-2xl font-extrabold text-slate-900">Welcome Back</h1>
-        <p className="mt-1 text-sm text-slate-600">
-          Sign in to book tickets and manage your reservations.
-        </p>
+    <AuthLayout
+      photo={PHOTOS.concertColour}
+      eyebrow="Welcome to EventPass"
+      headline="Your front-row seat to the best live experiences."
+    >
+      <h1 className="text-3xl font-extrabold tracking-tight text-snow">Welcome Back</h1>
+      <p className="mt-2 text-sm text-muted">Sign in to book tickets and manage your reservations.</p>
 
-        <Alert type="error" message={error} className="mt-4" />
+      <Alert type="error" message={error} className="mt-6" />
 
-        <form onSubmit={handleSubmit} noValidate className="mt-6 space-y-4">
-          <div>
-            <label htmlFor="email" className="block text-sm font-semibold text-slate-700">
-              Email Address
-            </label>
-            <input
-              id="email"
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="you@example.com"
-              className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-indigo-500 focus:outline-none"
-            />
-          </div>
+      <form onSubmit={handleSubmit} noValidate className="mt-6 space-y-5">
+        <FormField
+          id="email"
+          label="Email Address"
+          icon="mail"
+          type="email"
+          autoComplete="email"
+          value={email}
+          invalid={invalidFields.email}
+          onChange={(e) => setEmail(e.target.value)}
+          placeholder="you@example.com"
+        />
+        <FormField
+          id="password"
+          label="Password"
+          icon="lock"
+          type="password"
+          autoComplete="current-password"
+          value={password}
+          invalid={invalidFields.password}
+          onChange={(e) => setPassword(e.target.value)}
+          placeholder="Enter your password"
+        />
 
-          <div>
-            <label htmlFor="password" className="block text-sm font-semibold text-slate-700">
-              Password
-            </label>
-            <input
-              id="password"
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="••••••••"
-              className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-indigo-500 focus:outline-none"
-            />
-          </div>
+        <button type="submit" disabled={submitting} className="btn-primary w-full py-3">
+          {submitting && (
+            <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
+          )}
+          {submitting ? 'Signing in...' : 'Sign In'}
+        </button>
+      </form>
 
-          <button
-            type="submit"
-            disabled={submitting}
-            className="w-full rounded-xl bg-indigo-600 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-700 disabled:opacity-60"
-          >
-            {submitting ? 'Signing in...' : 'Sign In'}
-          </button>
-        </form>
-
-        <p className="mt-6 text-center text-sm text-slate-600">
-          Don&apos;t have an account?{' '}
-          <Link to="/register" className="font-semibold text-indigo-600 hover:underline">
-            Create one
-          </Link>
-        </p>
-      </div>
-    </div>
+      <p className="mt-8 text-center text-sm text-muted">
+        Don&apos;t have an account?{' '}
+        <Link to="/register" className="font-semibold text-lavender hover:text-snow hover:underline">
+          Create one
+        </Link>
+      </p>
+    </AuthLayout>
   );
 }

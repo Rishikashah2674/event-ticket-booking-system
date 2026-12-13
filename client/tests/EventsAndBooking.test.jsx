@@ -36,7 +36,7 @@ describe('Events Browsing, Search/Filters, and Booking', () => {
 
   it('lists upcoming events and supports search/filter queries', async () => {
     render(
-      <MemoryRouter initialEntries={['/']}>
+      <MemoryRouter initialEntries={['/events']}>
         <App />
       </MemoryRouter>
     );
@@ -73,13 +73,15 @@ describe('Events Browsing, Search/Filters, and Booking', () => {
       </MemoryRouter>
     );
 
-    const bookBtn = await screen.findByRole('button', { name: /book tickets/i });
-    fireEvent.click(bookBtn);
+    // Home lists the event (trending + upcoming); "Book Tickets" opens the event details page
+    const bookLinks = await screen.findAllByRole('link', { name: /book tickets/i });
+    fireEvent.click(bookLinks[0]);
+    expect(await screen.findByRole('heading', { name: 'Indie Rock Live' })).toBeInTheDocument();
 
     const qtyInput = await screen.findByLabelText(/ticket quantity/i);
     fireEvent.change(qtyInput, { target: { value: '3' } });
 
-    expect(screen.getByTestId('booking-total')).toHaveTextContent('$150.00');
+    expect(screen.getByTestId('booking-total')).toHaveTextContent('₹150');
 
     fireEvent.click(screen.getByRole('button', { name: /confirm booking/i }));
 

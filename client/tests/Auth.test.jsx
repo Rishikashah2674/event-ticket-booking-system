@@ -73,9 +73,13 @@ describe('Authentication, State, and Protected Routes', () => {
       expect(localStorage.getItem('token')).toBe('fake.jwt.token');
     });
 
-    expect(await screen.findByText(/John Doe \(user\)/i)).toBeInTheDocument();
+    // Profile menu shows the logged-in user's name and role
+    const accountButton = await screen.findByRole('button', { name: /account menu for john doe/i });
+    fireEvent.click(accountButton);
+    expect(screen.getByRole('menu')).toHaveTextContent(/john doe/i);
+    expect(screen.getByRole('menu')).toHaveTextContent(/user/i);
 
-    fireEvent.click(screen.getByRole('button', { name: /logout/i }));
+    fireEvent.click(screen.getByRole('menuitem', { name: /logout/i }));
     expect(localStorage.getItem('token')).toBeNull();
   });
 
@@ -103,7 +107,7 @@ describe('Authentication, State, and Protected Routes', () => {
     );
 
     expect(
-      await screen.findByRole('heading', { name: /discover & book live events/i })
+      await screen.findByRole('heading', { name: /discover experiences worth remembering/i })
     ).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: /admin dashboard/i })).not.toBeInTheDocument();
   });

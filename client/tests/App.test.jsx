@@ -22,7 +22,7 @@ describe('App', () => {
 
     expect(screen.getByRole('link', { name: /eventpass/i })).toBeInTheDocument();
     expect(
-      await screen.findByRole('heading', { name: /discover & book live events/i })
+      await screen.findByRole('heading', { name: /discover experiences worth remembering/i })
     ).toBeInTheDocument();
   });
 });
