@@ -7,9 +7,11 @@ import { FALLBACK_IMAGE, getEventImage, splitVenue } from '../src/utils/eventMed
 import { getMinEventDateTimeInput, getTodayLocalDateString } from '../src/utils/formatters';
 import * as eventService from '../src/services/eventService';
 import * as bookingService from '../src/services/bookingService';
+import * as paymentService from '../src/services/paymentService';
 
 vi.mock('../src/services/eventService');
 vi.mock('../src/services/bookingService');
+vi.mock('../src/services/paymentService');
 vi.mock('../src/services/authService');
 
 const future = (days) => new Date(Date.now() + days * 86400000).toISOString();
@@ -108,7 +110,8 @@ describe('EventPass redesign', () => {
   it('ticket stepper updates the total and booking errors are shown', async () => {
     localStorage.setItem('token', 'user.token');
     localStorage.setItem('user', JSON.stringify({ id: 'u1', name: 'John', role: 'user' }));
-    bookingService.createBooking.mockRejectedValue({
+    window.Razorpay = vi.fn().mockImplementation(() => ({ open: vi.fn(), on: vi.fn() }));
+    paymentService.createRazorpayOrder.mockRejectedValue({
       response: { data: { message: 'Insufficient available seats for this event' } },
     });
 
@@ -118,9 +121,10 @@ describe('EventPass redesign', () => {
     expect(screen.getByLabelText(/ticket quantity/i)).toHaveValue(3);
     expect(screen.getByTestId('booking-total')).toHaveTextContent('₹4,497');
 
-    fireEvent.click(screen.getByRole('button', { name: /confirm booking/i }));
+    fireEvent.click(screen.getByRole('button', { name: /proceed to pay/i }));
     expect(await screen.findByRole('alert')).toHaveTextContent(/insufficient available seats/i);
-    expect(bookingService.createBooking).toHaveBeenCalledWith({ eventId: 'e1', ticketCount: 3 });
+    expect(paymentService.createRazorpayOrder).toHaveBeenCalledWith({ eventId: 'e1', ticketCount: 3 });
+    delete window.Razorpay;
   });
 
   it('shows a not-available state for unknown events', async () => {

@@ -79,6 +79,9 @@ Update `server/.env` with your environment variables:
 - `JWT_SECRET` (a strong random secret string)
 - `JWT_EXPIRES_IN=1d`
 - `GOOGLE_CLIENT_ID` (your Google OAuth 2.0 Web Client ID)
+- `RAZORPAY_KEY_ID` (Razorpay Test Mode Key ID)
+- `RAZORPAY_KEY_SECRET` (Razorpay Test Mode Key Secret — server-only)
+- `RAZORPAY_WEBHOOK_SECRET` (Razorpay Webhook Secret — server-only)
 
 > **Admin Account Setup**: Public registration (`POST /api/auth/register`) always assigns `role: "user"`. To create an admin user for testing the Admin Dashboard, register a user normally and then update their `role` field to `"admin"` in your MongoDB `users` collection.
 
@@ -90,6 +93,7 @@ cp .env.example .env
 ```
 Update `client/.env`:
 - `VITE_GOOGLE_CLIENT_ID` (the same Google OAuth 2.0 Web Client ID; never put client secrets in frontend `.env`)
+- `VITE_RAZORPAY_KEY_ID` (Razorpay Test Mode Key ID only — never put Key Secret or Webhook Secret in frontend `.env`)
 
 ## Running the Application
 
@@ -354,6 +358,20 @@ npm test
 - `401 Unauthorized`: Missing or invalid JWT.
 - `403 Forbidden`: Attempting to cancel another user's booking.
 - `404 Not Found`: Event or booking not found.
+
+### Razorpay Payment Gateway Integration
+- **Overview**: Ticket purchases use Razorpay Standard Checkout and the server-side Razorpay Orders API (`INR`, converted to paise on the backend).
+- **Endpoints**:
+  - `POST /api/payments/create-order` (Authenticated): Reserves seats atomically, calculates `amount = price * ticketCount * 100` on the backend, creates a Razorpay order, and stores a `pending` booking with a 15-minute expiry.
+  - `POST /api/payments/verify` (Authenticated): Verifies the HMAC SHA256 `razorpay_signature` using the stored `razorpayOrderId` and `RAZORPAY_KEY_SECRET` (timing-safe), fetches payment details from Razorpay to verify `amount`, `currency`, and `status`, and confirms the booking.
+  - `POST /api/payments/cancel-order` (Authenticated): Marks a pending order as `failed` and restores reserved seats idempotently if Checkout is dismissed or payment fails.
+  - `POST /api/payments/webhook` (Raw body): Verifies `X-Razorpay-Signature` with `RAZORPAY_WEBHOOK_SECRET` and handles `payment.captured` and `payment.failed` idempotently.
+- **Razorpay Dashboard Setup (Test Mode vs. Live Mode)**:
+  1. Sign up or log in at [Razorpay Dashboard](https://dashboard.razorpay.com/).
+  2. Switch to **Test Mode** in the top bar (Test Mode uses `rzp_test_...` keys and simulated payments without real money; Live Mode uses `rzp_live_...` after KYC verification).
+  3. Go to **Account & Settings → API Keys → Generate Test Key** and copy **Key ID** and **Key Secret** into `server/.env` (`RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`) and `client/.env` (`VITE_RAZORPAY_KEY_ID`).
+  4. *(Optional for local webhook testing)* Expose `http://localhost:5000` via ngrok (`ngrok http 5000`), add `https://<your-ngrok-url>/api/payments/webhook` under **Account & Settings → Webhooks**, subscribe to `payment.captured` and `payment.failed`, and set the secret in `server/.env` (`RAZORPAY_WEBHOOK_SECRET`).
+  5. Test payments locally using Razorpay's Test Mode UPI (`success@razorpay`) or test cards provided in Checkout.
 
 ## My AI Usage
 

@@ -1,7 +1,12 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { getEvents } from '../services/eventService';
-import { createBooking } from '../services/bookingService';
+import {
+  createRazorpayOrder,
+  verifyRazorpayPayment,
+  cancelRazorpayOrder,
+} from '../services/paymentService';
+import { loadRazorpayScript } from '../utils/razorpayCheckout';
 import { useAuth } from '../hooks/useAuth';
 import {
   extractErrorMessage,
@@ -33,7 +38,7 @@ function InfoTile({ icon, label, value, sub }) {
 }
 
 function BookingPanel({ event, onBooked }) {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, user } = useAuth();
   const location = useLocation();
   const [ticketCount, setTicketCount] = useState(1);
   const [submitting, setSubmitting] = useState(false);
@@ -69,16 +74,89 @@ function BookingPanel({ event, onBooked }) {
     }
 
     setSubmitting(true);
+    let createdOrderId = null;
+
     try {
-      await createBooking({ eventId: event.id, ticketCount });
-      setSuccessMsg(
-        `Booking confirmed! ${ticketCount} ${ticketCount === 1 ? 'ticket' : 'tickets'} reserved for ${event.name}.`
-      );
-      onBooked(ticketCount);
-      setTicketCount(1);
+      const sdkLoaded = await loadRazorpayScript();
+      if (!sdkLoaded || !window.Razorpay) {
+        setError('Unable to load Razorpay Checkout. Please check your connection and try again.');
+        setSubmitting(false);
+        return;
+      }
+
+      const orderRes = await createRazorpayOrder({
+        eventId: event.id,
+        ticketCount,
+      });
+
+      const { orderId, amount, currency, keyId } = orderRes.data;
+      createdOrderId = orderId;
+      const checkoutKey = keyId || import.meta.env.VITE_RAZORPAY_KEY_ID;
+
+      const options = {
+        key: checkoutKey,
+        amount,
+        currency,
+        name: 'EventPass',
+        description: `${event.name} (${ticketCount} ${ticketCount === 1 ? 'ticket' : 'tickets'})`,
+        order_id: orderId,
+        prefill: {
+          name: user?.name || '',
+          email: user?.email || '',
+        },
+        theme: {
+          color: '#F43F5E',
+        },
+        handler: async (response) => {
+          try {
+            await verifyRazorpayPayment({
+              razorpay_order_id: response.razorpay_order_id,
+              razorpay_payment_id: response.razorpay_payment_id,
+              razorpay_signature: response.razorpay_signature,
+            });
+            setSuccessMsg(
+              `Booking confirmed! ${ticketCount} ${ticketCount === 1 ? 'ticket' : 'tickets'} reserved for ${event.name}.`
+            );
+            onBooked(ticketCount);
+            setTicketCount(1);
+          } catch (verifyErr) {
+            setError(extractErrorMessage(verifyErr, 'Payment verification failed.'));
+          } finally {
+            setSubmitting(false);
+          }
+        },
+        modal: {
+          ondismiss: async () => {
+            if (createdOrderId) {
+              try {
+                await cancelRazorpayOrder(createdOrderId);
+              } catch {
+                // Ignore cleanup failure; expired orders are also released automatically
+              }
+            }
+            setError('Payment was cancelled before completion. No seats were charged.');
+            setSubmitting(false);
+          },
+        },
+      };
+
+      const rzp = new window.Razorpay(options);
+      rzp.on('payment.failed', async (failEvent) => {
+        if (createdOrderId) {
+          try {
+            await cancelRazorpayOrder(createdOrderId);
+          } catch {
+            // Ignore cleanup failure
+          }
+        }
+        const reason = failEvent?.error?.description || 'Payment failed. Please try again.';
+        setError(reason);
+        setSubmitting(false);
+      });
+
+      rzp.open();
     } catch (err) {
-      setError(extractErrorMessage(err, 'Failed to complete booking'));
-    } finally {
+      setError(extractErrorMessage(err, 'Failed to initiate payment'));
       setSubmitting(false);
     }
   };
@@ -210,7 +288,7 @@ function BookingPanel({ event, onBooked }) {
 
             <button type="submit" disabled={submitting} className="btn-primary w-full py-3.5 text-base">
               <Icon name="ticket" className="h-5 w-5" />
-              {submitting ? 'Processing Booking...' : 'Confirm Booking'}
+              {submitting ? 'Processing Payment...' : `Proceed to Pay ${formatCurrency(totalPrice)}`}
             </button>
             <p className="flex items-center justify-center gap-1.5 text-xs text-muted">
               <Icon name="shield" className="h-3.5 w-3.5" /> Free cancellation until the event starts

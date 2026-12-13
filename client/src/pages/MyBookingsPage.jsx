@@ -41,8 +41,11 @@ function BookingSkeleton() {
 }
 
 function StatusBadge({ status, past }) {
-  if (status === 'cancelled') {
+  if (status === 'cancelled' || status === 'failed') {
     return <span className="badge bg-coral/15 text-coral ring-1 ring-coral/30">{status}</span>;
+  }
+  if (status === 'pending') {
+    return <span className="badge bg-amber-400/15 text-amber-300 ring-1 ring-amber-400/30">{status}</span>;
   }
   if (past) {
     return <span className="badge bg-white/10 text-muted">Past event · {status}</span>;
@@ -225,7 +228,10 @@ export default function MyBookingsPage() {
         ) : (
           <div className="space-y-4">
             {visible.map((booking, i) => {
-              const isConfirmed = booking.status === 'confirmed';
+              const isConfirmed =
+                booking.status === 'confirmed' &&
+                booking.paymentStatus !== 'pending' &&
+                booking.paymentStatus !== 'failed';
               const upcoming = isUpcomingBooking(booking);
               const canCancel = isConfirmed && upcoming;
               const ev = booking.event && typeof booking.event === 'object' ? booking.event : {};
@@ -253,6 +259,19 @@ export default function MyBookingsPage() {
                     <div className="min-w-0 space-y-2">
                       <div className="flex flex-wrap items-center gap-2">
                         <StatusBadge status={booking.status} past={isConfirmed && !upcoming} />
+                        {booking.paymentStatus && (
+                          <span
+                            className={`badge capitalize ${
+                              booking.paymentStatus === 'paid'
+                                ? 'bg-emerald-500/15 text-emerald-300'
+                                : booking.paymentStatus === 'failed'
+                                  ? 'bg-coral/15 text-coral'
+                                  : 'bg-amber-500/15 text-amber-300'
+                            }`}
+                          >
+                            Payment: {booking.paymentStatus}
+                          </span>
+                        )}
                         {ev.category && (
                           <span className="badge bg-white/5 text-muted">{ev.category}</span>
                         )}
@@ -290,7 +309,7 @@ export default function MyBookingsPage() {
                         <div>
                           <dt className="text-muted">Booked On</dt>
                           <dd className="mt-0.5 text-sm font-bold text-snow">
-                            {formatDateTime(booking.bookingDate)}
+                            {formatDateTime(booking.paidAt || booking.bookingDate)}
                           </dd>
                         </div>
                       </dl>

@@ -27,6 +27,11 @@ const formatBookingResponse = (booking) => {
     totalPrice: booking.totalPrice,
     bookingDate: booking.bookingDate,
     status: booking.status,
+    paymentStatus: booking.paymentStatus || 'paid',
+    ...(booking.amount !== undefined ? { amount: booking.amount } : {}),
+    currency: booking.currency || 'INR',
+    ...(booking.razorpayOrderId ? { razorpayOrderId: booking.razorpayOrderId } : {}),
+    ...(booking.paidAt ? { paidAt: booking.paidAt } : {}),
     createdAt: booking.createdAt,
     updatedAt: booking.updatedAt,
   };

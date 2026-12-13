@@ -34,8 +34,39 @@ const bookingSchema = new mongoose.Schema(
     },
     status: {
       type: String,
-      enum: ['confirmed', 'cancelled'],
+      enum: ['pending', 'confirmed', 'cancelled', 'failed'],
       default: 'confirmed',
+    },
+    paymentStatus: {
+      type: String,
+      enum: ['pending', 'paid', 'failed', 'refunded'],
+      default: 'paid',
+    },
+    razorpayOrderId: {
+      type: String,
+      unique: true,
+      sparse: true,
+    },
+    razorpayPaymentId: {
+      type: String,
+      unique: true,
+      sparse: true,
+    },
+    amount: {
+      type: Number,
+      min: [0, 'Amount cannot be negative'],
+    },
+    currency: {
+      type: String,
+      default: 'INR',
+    },
+    paidAt: {
+      type: Date,
+      default: null,
+    },
+    expiresAt: {
+      type: Date,
+      default: null,
     },
   },
   {
@@ -44,6 +75,7 @@ const bookingSchema = new mongoose.Schema(
 );
 
 bookingSchema.index({ user: 1, createdAt: -1 });
+bookingSchema.index({ status: 1, paymentStatus: 1, expiresAt: 1 });
 
 const Booking = mongoose.model('Booking', bookingSchema);
 

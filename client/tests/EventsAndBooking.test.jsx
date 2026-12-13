@@ -3,10 +3,10 @@ import { MemoryRouter } from 'react-router-dom';
 import { vi } from 'vitest';
 import App from '../src/App';
 import * as eventService from '../src/services/eventService';
-import * as bookingService from '../src/services/bookingService';
+import * as paymentService from '../src/services/paymentService';
 
 vi.mock('../src/services/eventService');
-vi.mock('../src/services/bookingService');
+vi.mock('../src/services/paymentService');
 
 const mockEvents = [
   {
@@ -23,7 +23,7 @@ const mockEvents = [
   },
 ];
 
-describe('Events Browsing, Search/Filters, and Booking', () => {
+describe('Events Browsing, Search/Filters, and Razorpay Booking', () => {
   beforeEach(() => {
     localStorage.clear();
     vi.clearAllMocks();
@@ -32,6 +32,10 @@ describe('Events Browsing, Search/Filters, and Booking', () => {
       count: mockEvents.length,
       data: { events: mockEvents },
     });
+  });
+
+  afterEach(() => {
+    delete window.Razorpay;
   });
 
   it('lists upcoming events and supports search/filter queries', async () => {
@@ -55,16 +59,35 @@ describe('Events Browsing, Search/Filters, and Booking', () => {
     });
   });
 
-  it('dynamically calculates total price and submits a booking', async () => {
+  it('opens Razorpay Checkout, verifies payment, and confirms booking', async () => {
     localStorage.setItem('token', 'user.token');
     localStorage.setItem(
       'user',
       JSON.stringify({ id: 'u1', name: 'John', email: 'john@example.com', role: 'user' })
     );
 
-    bookingService.createBooking.mockResolvedValue({
+    paymentService.createRazorpayOrder.mockResolvedValue({
       success: true,
-      data: { booking: { id: 'b1', ticketCount: 3, totalPrice: 150, status: 'confirmed' } },
+      data: {
+        orderId: 'order_test_1',
+        amount: 15000,
+        currency: 'INR',
+        keyId: 'rzp_test_123',
+        bookingId: 'b1',
+      },
+    });
+    paymentService.verifyRazorpayPayment.mockResolvedValue({
+      success: true,
+      data: { booking: { id: 'b1', status: 'confirmed', paymentStatus: 'paid' } },
+    });
+
+    let capturedOptions;
+    window.Razorpay = vi.fn().mockImplementation((opts) => {
+      capturedOptions = opts;
+      return {
+        open: vi.fn(),
+        on: vi.fn(),
+      };
     });
 
     render(
@@ -73,26 +96,97 @@ describe('Events Browsing, Search/Filters, and Booking', () => {
       </MemoryRouter>
     );
 
-    // Home lists the event (trending + upcoming); "Book Tickets" opens the event details page
     const bookLinks = await screen.findAllByRole('link', { name: /book tickets/i });
     fireEvent.click(bookLinks[0]);
     expect(await screen.findByRole('heading', { name: 'Indie Rock Live' })).toBeInTheDocument();
 
     const qtyInput = await screen.findByLabelText(/ticket quantity/i);
     fireEvent.change(qtyInput, { target: { value: '3' } });
-
     expect(screen.getByTestId('booking-total')).toHaveTextContent('₹150');
 
-    fireEvent.click(screen.getByRole('button', { name: /confirm booking/i }));
+    fireEvent.click(screen.getByRole('button', { name: /proceed to pay/i }));
 
     await waitFor(() => {
-      expect(bookingService.createBooking).toHaveBeenCalledWith({
+      expect(paymentService.createRazorpayOrder).toHaveBeenCalledWith({
         eventId: 'e1',
         ticketCount: 3,
+      });
+      expect(window.Razorpay).toHaveBeenCalledWith(
+        expect.objectContaining({
+          key: 'rzp_test_123',
+          order_id: 'order_test_1',
+          amount: 15000,
+        })
+      );
+    });
+
+    await capturedOptions.handler({
+      razorpay_order_id: 'order_test_1',
+      razorpay_payment_id: 'pay_test_1',
+      razorpay_signature: 'sig_test_1',
+    });
+
+    await waitFor(() => {
+      expect(paymentService.verifyRazorpayPayment).toHaveBeenCalledWith({
+        razorpay_order_id: 'order_test_1',
+        razorpay_payment_id: 'pay_test_1',
+        razorpay_signature: 'sig_test_1',
       });
     });
 
     expect(await screen.findByRole('alert')).toHaveTextContent(/booking confirmed/i);
     expect(screen.getByText('17 seats left')).toBeInTheDocument();
+  });
+
+  it('handles Razorpay checkout dismissal and payment failure cleanly', async () => {
+    localStorage.setItem('token', 'user.token');
+    localStorage.setItem(
+      'user',
+      JSON.stringify({ id: 'u1', name: 'John', email: 'john@example.com', role: 'user' })
+    );
+
+    paymentService.createRazorpayOrder.mockResolvedValue({
+      success: true,
+      data: { orderId: 'order_dismiss_1', amount: 5000, currency: 'INR', keyId: 'rzp_test_123' },
+    });
+    paymentService.cancelRazorpayOrder.mockResolvedValue({ success: true });
+
+    let capturedOptions;
+    let failHandler;
+    window.Razorpay = vi.fn().mockImplementation((opts) => {
+      capturedOptions = opts;
+      return {
+        open: vi.fn(),
+        on: vi.fn((ev, cb) => {
+          if (ev === 'payment.failed') failHandler = cb;
+        }),
+      };
+    });
+
+    render(
+      <MemoryRouter initialEntries={['/events/e1']}>
+        <App />
+      </MemoryRouter>
+    );
+
+    const payBtn = await screen.findByRole('button', { name: /proceed to pay/i });
+    fireEvent.click(payBtn);
+
+    await waitFor(() => {
+      expect(capturedOptions).toBeDefined();
+    });
+
+    // Dismiss checkout
+    await capturedOptions.modal.ondismiss();
+    await waitFor(() => {
+      expect(paymentService.cancelRazorpayOrder).toHaveBeenCalledWith('order_dismiss_1');
+    });
+    expect(await screen.findByRole('alert')).toHaveTextContent(/payment was cancelled/i);
+
+    // Failed payment callback
+    fireEvent.click(screen.getByRole('button', { name: /proceed to pay/i }));
+    await waitFor(() => expect(failHandler).toBeTypeOf('function'));
+    await failHandler({ error: { description: 'Card declined' } });
+    expect(await screen.findByRole('alert')).toHaveTextContent(/card declined/i);
   });
 });
