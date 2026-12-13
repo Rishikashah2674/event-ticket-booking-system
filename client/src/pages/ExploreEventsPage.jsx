@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { getEvents } from '../services/eventService';
-import { extractErrorMessage } from '../utils/formatters';
+import { extractErrorMessage, getTodayLocalDateString } from '../utils/formatters';
 import { CATEGORIES, CATEGORY_NAMES } from '../utils/eventMedia';
 import EventCard from '../components/EventCard';
 import { EventGridSkeleton } from '../components/EventCardSkeleton';
@@ -18,12 +18,19 @@ const INITIAL_FILTERS = {
   maxPrice: '',
 };
 
-const filtersFromParams = (params) =>
-  FILTER_KEYS.reduce((acc, key) => ({ ...acc, [key]: params.get(key) || '' }), {
-    ...INITIAL_FILTERS,
-  });
+const filtersFromParams = (params) => {
+  const minDate = getTodayLocalDateString();
+  return FILTER_KEYS.reduce((acc, key) => {
+    const val = params.get(key) || '';
+    if (key === 'date' && val && val < minDate) {
+      return { ...acc, [key]: '' };
+    }
+    return { ...acc, [key]: val };
+  }, { ...INITIAL_FILTERS });
+};
 
 export default function ExploreEventsPage() {
+  const minDate = getTodayLocalDateString();
   const [searchParams, setSearchParams] = useSearchParams();
   const [filters, setFilters] = useState(() => filtersFromParams(searchParams));
   const [events, setEvents] = useState([]);
@@ -53,7 +60,13 @@ export default function ExploreEventsPage() {
   }, [paramsKey, fetchEvents]);
 
   const applyFilters = (next) => {
-    const { minPrice, maxPrice } = next;
+    const { minPrice, maxPrice, date } = next;
+    const today = getTodayLocalDateString();
+    if (date && date < today) {
+      setFilters((prev) => ({ ...prev, date: '' }));
+      setError('Date filter cannot be in the past. Please select today or a future date.');
+      return;
+    }
     if (minPrice !== '' && maxPrice !== '' && Number(minPrice) > Number(maxPrice)) {
       setError('Minimum price cannot be greater than maximum price.');
       return;
@@ -73,6 +86,14 @@ export default function ExploreEventsPage() {
 
   const handleFilterChange = (e) => {
     const { name, value } = e.target;
+    if (name === 'date' && value && value < getTodayLocalDateString()) {
+      setFilters((prev) => ({ ...prev, date: '' }));
+      setError('Date filter cannot be in the past. Please select today or a future date.');
+      return;
+    }
+    if (name === 'date') {
+      setError('');
+    }
     setFilters((prev) => ({ ...prev, [name]: value }));
   };
 
@@ -245,6 +266,7 @@ export default function ExploreEventsPage() {
                   id="filter-date"
                   type="date"
                   name="date"
+                  min={minDate}
                   value={filters.date}
                   onChange={handleFilterChange}
                   aria-label="Filter by date"

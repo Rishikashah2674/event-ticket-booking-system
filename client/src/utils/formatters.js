@@ -58,6 +58,18 @@ export const getDateParts = (dateValue) => {
   };
 };
 
+/** Today's local calendar date formatted as YYYY-MM-DD without UTC conversion. */
+export const getTodayLocalDateString = (now = new Date()) => {
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+};
+
+/** Minimum value for <input type="datetime-local"> so past dates are disabled while today remains selectable. */
+export const getMinEventDateTimeInput = (now = new Date()) =>
+  `${getTodayLocalDateString(now)}T00:00`;
+
 /** Value for an <input type="datetime-local"> in the user's local time zone. */
 export const toLocalDateTimeInput = (dateValue) => {
   const date = toDate(dateValue);

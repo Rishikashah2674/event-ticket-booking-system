@@ -315,6 +315,17 @@ describe('Event Management API (/api/events)', () => {
       expect(res.body.message).toMatch(/booked/i);
     });
 
+    it('should reject updating an event to a past date with 400', async () => {
+      const res = await request(app)
+        .put(`/api/events/${eventId}`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ date: pastDate(2) });
+
+      expect(res.statusCode).toBe(400);
+      expect(res.body.success).toBe(false);
+      expect(res.body.message).toMatch(/future/i);
+    });
+
     it('should return 400 for invalid event ID and 404 for missing event', async () => {
       const invalidRes = await request(app)
         .put('/api/events/not-a-valid-id')

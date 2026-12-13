@@ -13,6 +13,7 @@ import {
   formatCurrency,
   formatDate,
   formatTime,
+  getTodayLocalDateString,
   toLocalDateTimeInput,
 } from '../utils/formatters';
 import { getEventImage } from '../utils/eventMedia';
@@ -96,8 +97,30 @@ export default function AdminDashboardPage() {
     fetchEvents();
   }, [fetchEvents]);
 
+  const validateEventDate = (dateInput) => {
+    if (!dateInput) return '';
+    const datePart = String(dateInput).slice(0, 10);
+    if (datePart < getTodayLocalDateString()) {
+      return 'Event date cannot be in the past. Please select today or a future date.';
+    }
+    const parsed = new Date(dateInput);
+    if (Number.isNaN(parsed.getTime()) || parsed <= new Date()) {
+      return 'Event date and time must be in the future.';
+    }
+    return '';
+  };
+
   const handleInputChange = (e) => {
     const { name, value } = e.target;
+    if (name === 'date') {
+      const dateErr = validateEventDate(value);
+      setFormError(dateErr);
+      const datePart = String(value).slice(0, 10);
+      if (value && datePart < getTodayLocalDateString()) {
+        setFormData((prev) => ({ ...prev, date: '' }));
+        return;
+      }
+    }
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
@@ -116,6 +139,7 @@ export default function AdminDashboardPage() {
   };
 
   const startEdit = (event) => {
+    const localDateInput = toLocalDateTimeInput(event.date);
     setEditingId(event.id);
     setFormData({
       name: event.name,
@@ -123,11 +147,11 @@ export default function AdminDashboardPage() {
       description: event.description,
       category: event.category,
       venue: event.venue,
-      date: toLocalDateTimeInput(event.date),
+      date: localDateInput,
       price: String(event.price),
       totalSeats: String(event.totalSeats),
     });
-    setFormError('');
+    setFormError(validateEventDate(localDateInput));
     setError('');
     setFeedback('');
     setFormOpen(true);
@@ -161,6 +185,12 @@ export default function AdminDashboardPage() {
       String(formData.totalSeats).trim() === ''
     ) {
       setFormError('All event fields are required');
+      return;
+    }
+
+    const dateValidationError = validateEventDate(formData.date);
+    if (dateValidationError) {
+      setFormError(dateValidationError);
       return;
     }
 

@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { CATEGORY_NAMES } from '../utils/eventMedia';
+import { getMinEventDateTimeInput } from '../utils/formatters';
 import Icon from './Icon';
 
 /**
@@ -101,7 +102,7 @@ export default function EventFormModal({
           })}
           {field('date', 'Date & Time', {
             ariaLabel: 'Event Date and Time',
-            input: { type: 'datetime-local' },
+            input: { type: 'datetime-local', min: getMinEventDateTimeInput() },
           })}
           <div className="grid grid-cols-2 gap-3">
             {field('price', 'Price (₹)', {

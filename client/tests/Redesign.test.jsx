@@ -4,6 +4,7 @@ import { vi } from 'vitest';
 import App from '../src/App';
 import SmartImage from '../src/components/SmartImage';
 import { FALLBACK_IMAGE, getEventImage, splitVenue } from '../src/utils/eventMedia';
+import { getMinEventDateTimeInput, getTodayLocalDateString } from '../src/utils/formatters';
 import * as eventService from '../src/services/eventService';
 import * as bookingService from '../src/services/bookingService';
 
@@ -163,6 +164,91 @@ describe('EventPass redesign', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: /^create event$/i }));
     expect(await screen.findByRole('alert')).toHaveTextContent(/all event fields are required/i);
     expect(eventService.createEvent).not.toHaveBeenCalled();
+  });
+
+  it('enforces local min date and rejects past dates in both create and edit forms', async () => {
+    localStorage.setItem('token', 'admin.token');
+    localStorage.setItem('user', JSON.stringify({ id: 'a1', name: 'Admin', role: 'admin' }));
+
+    eventService.createEvent.mockResolvedValue({ success: true });
+    const expectedMin = getMinEventDateTimeInput();
+    const todayStr = getTodayLocalDateString();
+
+    renderAt('/admin');
+    await screen.findByText('Echoes Music Festival');
+
+    // Create form: min attribute & past date rejection
+    fireEvent.click(screen.getByRole('button', { name: /new event/i }));
+    const createDialog = screen.getByRole('dialog');
+    const createDateInput = within(createDialog).getByLabelText(/event date and time/i);
+    expect(createDateInput).toHaveAttribute('min', expectedMin);
+
+    fireEvent.change(within(createDialog).getByLabelText(/event name/i), { target: { value: 'New Show' } });
+    fireEvent.change(within(createDialog).getByLabelText(/event code/i), { target: { value: 'SHOW-01' } });
+    fireEvent.change(within(createDialog).getByLabelText(/category/i), { target: { value: 'Music' } });
+    fireEvent.change(within(createDialog).getByLabelText(/venue/i), { target: { value: 'Hall A' } });
+    fireEvent.change(within(createDialog).getByLabelText(/ticket price/i), { target: { value: '500' } });
+    fireEvent.change(within(createDialog).getByLabelText(/total seats/i), { target: { value: '100' } });
+    fireEvent.change(within(createDialog).getByLabelText(/event description/i), { target: { value: 'Desc' } });
+    fireEvent.change(createDateInput, { target: { value: '2020-01-01T18:00' } });
+
+    expect(within(createDialog).getByRole('alert')).toHaveTextContent(/cannot be in the past/i);
+    fireEvent.click(within(createDialog).getByRole('button', { name: /^create event$/i }));
+    expect(eventService.createEvent).not.toHaveBeenCalled();
+
+    // Today's date with future time is allowed
+    const futureToday = new Date(Date.now() + 60 * 60 * 1000);
+    const futureTodayInput = `${getTodayLocalDateString(futureToday)}T${String(futureToday.getHours()).padStart(2, '0')}:${String(futureToday.getMinutes()).padStart(2, '0')}`;
+    fireEvent.change(createDateInput, { target: { value: futureTodayInput } });
+    fireEvent.click(within(createDialog).getByRole('button', { name: /^create event$/i }));
+    await waitFor(() => {
+      expect(eventService.createEvent).toHaveBeenCalledTimes(1);
+    });
+
+    // Edit form also applies min attribute and rejects past dates
+    const editButtons = screen.getAllByRole('button', { name: /edit/i });
+    fireEvent.click(editButtons[0]);
+    const editDialog = screen.getByRole('dialog');
+    const editDateInput = within(editDialog).getByLabelText(/event date and time/i);
+    expect(editDateInput).toHaveAttribute('min', expectedMin);
+    expect(expectedMin.startsWith(todayStr)).toBe(true);
+
+    fireEvent.change(editDateInput, { target: { value: '2020-05-10T12:00' } });
+    expect(editDateInput.value).toBe('');
+    expect(within(editDialog).getByRole('alert')).toHaveTextContent(/cannot be in the past/i);
+    fireEvent.click(within(editDialog).getByRole('button', { name: /update event/i }));
+    expect(eventService.updateEvent).not.toHaveBeenCalled();
+  });
+
+  it('Explore date filter sets local min date, rejects yesterday, and allows today and tomorrow', async () => {
+    const today = new Date();
+    const yesterday = new Date(today.getTime() - 86400000);
+    const tomorrow = new Date(today.getTime() + 86400000);
+
+    const todayStr = getTodayLocalDateString(today);
+    const yesterdayStr = getTodayLocalDateString(yesterday);
+    const tomorrowStr = getTodayLocalDateString(tomorrow);
+
+    renderAt('/events');
+    await screen.findByText('Echoes Music Festival');
+
+    // Open filters panel
+    fireEvent.click(screen.getByRole('button', { name: /more filters/i }));
+    const dateInput = screen.getByLabelText(/filter by date/i);
+    expect(dateInput).toHaveAttribute('min', todayStr);
+
+    // Yesterday is rejected and not retained in controlled input
+    fireEvent.change(dateInput, { target: { value: yesterdayStr } });
+    expect(dateInput.value).toBe('');
+    expect(await screen.findByRole('alert')).toHaveTextContent(/cannot be in the past/i);
+
+    // Today is allowed
+    fireEvent.change(dateInput, { target: { value: todayStr } });
+    expect(dateInput.value).toBe(todayStr);
+
+    // Tomorrow is allowed
+    fireEvent.change(dateInput, { target: { value: tomorrowStr } });
+    expect(dateInput.value).toBe(tomorrowStr);
   });
 });
 
