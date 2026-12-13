@@ -61,13 +61,25 @@ event-ticket-booking/
 
 ## Installation (Initial Setup)
 
+### Prerequisites
+- Node.js (v18+ recommended) and npm
+- MongoDB Atlas cluster or local MongoDB instance
+
 ### 1. Backend Setup
 ```bash
 cd server
 npm install
 cp .env.example .env
 ```
-Update `server/.env` with your local MongoDB or MongoDB Atlas connection string.
+Update `server/.env` with your environment variables:
+- `NODE_ENV=development`
+- `PORT=5000`
+- `MONGODB_URI` (development database connection string)
+- `MONGODB_URI_TEST` (separate test database connection string used by Jest)
+- `JWT_SECRET` (a strong random secret string)
+- `JWT_EXPIRES_IN=1d`
+
+> **Admin Account Setup**: Public registration (`POST /api/auth/register`) always assigns `role: "user"`. To create an admin user for testing the Admin Dashboard, register a user normally and then update their `role` field to `"admin"` in your MongoDB `users` collection.
 
 ### 2. Frontend Setup
 ```bash
@@ -335,4 +347,9 @@ npm test
 - **Event Management API**: Used Google Antigravity to write integration tests (`server/tests/events/eventManagement.test.js`) and implement the `Event` model, validators, service, controller, routes, and shared `AppError` utility using strict TDD.
 - **Booking API**: Used Google Antigravity to write integration tests (`server/tests/bookings/booking.test.js`) and implement the `Booking` model, validator, atomic concurrency-safe service, controller, and routes using strict TDD.
 - **Complete Frontend (React + Vite + Tailwind)**: Used Google Antigravity to build the responsive `EventPass` frontend (`AuthContext`, Axios API services, `HomePage` with search/filters and booking modal, `LoginPage`, `RegisterPage`, `MyBookingsPage` with cancellation, `AdminDashboardPage` for full event management, and Vitest + React Testing Library tests).
+- **Verification**: All AI-assisted code was verified by running the full Jest + Supertest backend suite (69/69 tests passing against `MONGODB_URI_TEST`), Vitest + React Testing Library frontend suite (9/9 tests passing), and `vite build`.
 - **Note**: Original, complete AI conversation exports should be saved in the `prompts/` directory.
+
+## Screenshots
+
+Application screenshots captured from the running UI are stored in the `screenshots/` directory (home page, registration/login, event browsing, booking modal, My Bookings, and Admin Dashboard).
