@@ -268,6 +268,64 @@ npm test
 - `404 Not Found`: Event ID does not exist.
 - `409 Conflict`: Duplicate `eventCode`, or attempting to delete an event with existing bookings.
 
+### Booking API
+
+#### Booking Model Overview
+- `user` (ObjectId, ref `User`, required, indexed)
+- `event` (ObjectId, ref `Event`, required, indexed)
+- `ticketCount` (Number, required, positive integer >= 1)
+- `totalPrice` (Number, required, calculated at booking time from `event.price * ticketCount` so future event price changes do not alter past bookings)
+- `bookingDate` (Date, defaults to creation time)
+- `status` (String, enum `['confirmed', 'cancelled']`, defaults to `'confirmed'`)
+- `createdAt`, `updatedAt` (Timestamps)
+
+#### Endpoints & Permissions
+
+| Method | Endpoint | Access | Description |
+| :--- | :--- | :--- | :--- |
+| `POST` | `/api/bookings` | Authenticated users | Book tickets for an upcoming event |
+| `GET` | `/api/bookings/my-bookings` | Authenticated users | View logged-in user's bookings (newest first, with event details) |
+| `PATCH` | `/api/bookings/:id/cancel` | Authenticated users (owner) | Cancel a confirmed booking and restore event seats |
+
+#### Example: Create Booking (`POST /api/bookings`)
+- **Request Body**:
+  ```json
+  {
+    "eventId": "EVENT_OBJECT_ID",
+    "ticketCount": 2
+  }
+  ```
+- **Success Response (`201 Created`)**:
+  ```json
+  {
+    "success": true,
+    "message": "Booking created successfully",
+    "data": {
+      "booking": {
+        "id": "booking_id",
+        "user": "user_id",
+        "event": "EVENT_OBJECT_ID",
+        "ticketCount": 2,
+        "totalPrice": 100,
+        "bookingDate": "2026-12-13T09:15:00.000Z",
+        "status": "confirmed"
+      }
+    }
+  }
+  ```
+
+#### Booking & Cancellation Business Rules
+- **Validation**: `eventId` must be a valid MongoDB ObjectId and `ticketCount` must be a positive integer (`>= 1`).
+- **Overbooking Prevention**: Seat reservation uses MongoDB's atomic `Event.findOneAndUpdate({ _id, date: { $gt: now }, availableSeats: { $gte: ticketCount } }, { $inc: { availableSeats: -ticketCount } })` so concurrent requests for the remaining seats cannot oversell. If `Booking.create` fails unexpectedly, reserved seats are rolled back.
+- **Ownership**: `req.user.id` from the verified JWT is always used—user IDs in request bodies or query parameters are ignored.
+- **Cancellation**: Only the booking owner can cancel, only before the event starts, and only when `status === 'confirmed'`. Cancellation uses an atomic `Booking.findOneAndUpdate({ _id, user, status: 'confirmed' }, { $set: { status: 'cancelled' } })` before restoring `availableSeats`, preventing duplicate seat restoration under concurrent cancellation requests.
+
+#### Error Responses
+- `400 Bad Request`: Invalid IDs, invalid `ticketCount`, insufficient seats, past/started event, or already cancelled booking.
+- `401 Unauthorized`: Missing or invalid JWT.
+- `403 Forbidden`: Attempting to cancel another user's booking.
+- `404 Not Found`: Event or booking not found.
+
 ## My AI Usage
 
 - **Project Setup & Architecture**: Used Google Antigravity to scaffold the initial `event-ticket-booking/` directory structure, configure Express, Mongoose, Jest/Supertest, React/Vite/Tailwind CSS, Vitest/React Testing Library, and implement the initial `GET /api/health` endpoint following the Red → Green → Refactor TDD cycle.
@@ -275,4 +333,5 @@ npm test
 - **User Login API (JWT)**: Used Google Antigravity to write the `POST /api/auth/login` integration tests (`server/tests/auth/login.test.js`) and implement JWT-based authentication across `authValidator.js`, `authService.js`, `authController.js`, and `authRoutes.js` using strict TDD.
 - **Auth & Role Middleware**: Used Google Antigravity to write integration tests (`authMiddleware.test.js`, `authorizeRoles.test.js`) and implement `authMiddleware.js` and `authorizeRoles.js` using strict TDD.
 - **Event Management API**: Used Google Antigravity to write integration tests (`server/tests/events/eventManagement.test.js`) and implement the `Event` model, validators, service, controller, routes, and shared `AppError` utility using strict TDD.
+- **Booking API**: Used Google Antigravity to write integration tests (`server/tests/bookings/booking.test.js`) and implement the `Booking` model, validator, atomic concurrency-safe service, controller, and routes using strict TDD.
 - **Note**: Original, complete AI conversation exports should be saved in the `prompts/` directory.
