@@ -9,8 +9,8 @@ const connectDB = async () => {
 
   // On some Windows/local networks, Node's default c-ares DNS resolver fails
   // SRV lookups for mongodb+srv:// URIs with ECONNREFUSED even when system DNS works.
-  // Configure public DNS resolvers only when using an SRV connection string.
-  if (env.mongoUri.startsWith('mongodb+srv://')) {
+  // Configure public DNS resolvers only on Windows when using an SRV connection string.
+  if (process.platform === 'win32' && env.mongoUri.startsWith('mongodb+srv://')) {
     dns.setServers(['1.1.1.1', '8.8.8.8']);
   }
 

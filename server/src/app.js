@@ -10,24 +10,28 @@ const { webhook } = require('./controllers/paymentController');
 
 const app = express();
 
-const allowedOrigins = env.clientUrl
+const DEFAULT_ALLOWED_ORIGINS = [
+  'http://localhost:5173',
+  'http://localhost:5174',
+  'https://event-ticket-booking-system-five-weld.vercel.app',
+];
+
+const envOrigins = env.clientUrl
   .split(',')
   .map((origin) => origin.trim().replace(/\/+$/, ''))
   .filter(Boolean);
 
+const allowedOrigins = Array.from(new Set([...DEFAULT_ALLOWED_ORIGINS, ...envOrigins]));
+
 app.use(
-  cors(
-    allowedOrigins.length > 0
-      ? {
-          origin: (origin, callback) => {
-            if (!origin || allowedOrigins.includes(origin.replace(/\/+$/, ''))) {
-              return callback(null, true);
-            }
-            return callback(new Error('Not allowed by CORS'));
-          },
-        }
-      : undefined
-  )
+  cors({
+    origin: (origin, callback) => {
+      if (!origin || allowedOrigins.includes(origin.replace(/\/+$/, ''))) {
+        return callback(null, true);
+      }
+      return callback(new Error('Not allowed by CORS'));
+    },
+  })
 );
 
 // Mount Razorpay webhook with raw body BEFORE express.json() so signature verification uses exact raw bytes
