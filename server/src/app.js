@@ -1,5 +1,6 @@
 const express = require('express');
 const cors = require('cors');
+const env = require('./config/env');
 const healthRoutes = require('./routes/healthRoutes');
 const authRoutes = require('./routes/authRoutes');
 const eventRoutes = require('./routes/eventRoutes');
@@ -9,7 +10,25 @@ const { webhook } = require('./controllers/paymentController');
 
 const app = express();
 
-app.use(cors());
+const allowedOrigins = env.clientUrl
+  .split(',')
+  .map((origin) => origin.trim().replace(/\/+$/, ''))
+  .filter(Boolean);
+
+app.use(
+  cors(
+    allowedOrigins.length > 0
+      ? {
+          origin: (origin, callback) => {
+            if (!origin || allowedOrigins.includes(origin.replace(/\/+$/, ''))) {
+              return callback(null, true);
+            }
+            return callback(new Error('Not allowed by CORS'));
+          },
+        }
+      : undefined
+  )
+);
 
 // Mount Razorpay webhook with raw body BEFORE express.json() so signature verification uses exact raw bytes
 app.post('/api/payments/webhook', express.raw({ type: 'application/json' }), webhook);
