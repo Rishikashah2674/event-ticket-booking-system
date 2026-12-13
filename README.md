@@ -105,7 +105,40 @@ cd client
 npm test
 ```
 
+## API Documentation
+
+### User Registration
+- **Endpoint**: `POST /api/auth/register`
+- **Request Body**:
+  ```json
+  {
+    "name": "John Doe",
+    "email": "john@example.com",
+    "password": "SecurePass123"
+  }
+  ```
+- **Success Response (`201 Created`)**:
+  ```json
+  {
+    "success": true,
+    "message": "User registered successfully",
+    "data": {
+      "user": {
+        "id": "user_id",
+        "name": "John Doe",
+        "email": "john@example.com",
+        "role": "user"
+      }
+    }
+  }
+  ```
+- **Error Responses**:
+  - `400 Bad Request`: Missing/empty name, missing/invalid email, or password shorter than 8 characters.
+  - `409 Conflict`: A user with the provided email already exists.
+  - `500 Internal Server Error`: Unexpected server or database error.
+
 ## My AI Usage
 
 - **Project Setup & Architecture**: Used Google Antigravity to scaffold the initial `event-ticket-booking/` directory structure, configure Express, Mongoose, Jest/Supertest, React/Vite/Tailwind CSS, Vitest/React Testing Library, and implement the initial `GET /api/health` endpoint following the Red → Green → Refactor TDD cycle.
+- **User Registration API**: Used Google Antigravity to write the `POST /api/auth/register` integration tests (`server/tests/auth/register.test.js`) and implement the layered registration flow (`User.js`, `authValidator.js`, `authService.js`, `authController.js`, `authRoutes.js`) using `bcrypt` hashing and Mongoose validation.
 - **Note**: Original, complete AI conversation exports should be saved in the `prompts/` directory.
