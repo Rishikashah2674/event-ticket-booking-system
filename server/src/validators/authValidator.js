@@ -56,7 +56,31 @@ const validateLoginInput = (body = {}) => {
   };
 };
 
+const validateGoogleAuthInput = (body = {}) => {
+  const credential =
+    typeof body.credential === 'string'
+      ? body.credential.trim()
+      : typeof body.idToken === 'string'
+        ? body.idToken.trim()
+        : '';
+
+  if (!credential) {
+    return {
+      isValid: false,
+      errors: ['Google ID token is required'],
+      data: { credential: '' },
+    };
+  }
+
+  return {
+    isValid: true,
+    errors: [],
+    data: { credential },
+  };
+};
+
 module.exports = {
   validateRegisterInput,
   validateLoginInput,
+  validateGoogleAuthInput,
 };

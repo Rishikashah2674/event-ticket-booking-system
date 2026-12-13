@@ -6,6 +6,7 @@ import { PHOTOS } from '../utils/eventMedia';
 import AuthLayout from '../components/AuthLayout';
 import FormField from '../components/FormField';
 import Alert from '../components/Alert';
+import GoogleAuthButton from '../components/GoogleAuthButton';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -122,6 +123,14 @@ export default function RegisterPage() {
           {submitting ? 'Creating Account...' : 'Create Account'}
         </button>
       </form>
+
+      <div className="mt-5">
+        <GoogleAuthButton
+          disabled={submitting}
+          onSuccess={(user) => navigate(user.role === 'admin' ? '/admin' : '/', { replace: true })}
+          onError={(msg) => setError(msg)}
+        />
+      </div>
 
       <p className="mt-8 text-center text-sm text-muted">
         Already have an account?{' '}

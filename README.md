@@ -78,6 +78,7 @@ Update `server/.env` with your environment variables:
 - `MONGODB_URI_TEST` (separate test database connection string used by Jest)
 - `JWT_SECRET` (a strong random secret string)
 - `JWT_EXPIRES_IN=1d`
+- `GOOGLE_CLIENT_ID` (your Google OAuth 2.0 Web Client ID)
 
 > **Admin Account Setup**: Public registration (`POST /api/auth/register`) always assigns `role: "user"`. To create an admin user for testing the Admin Dashboard, register a user normally and then update their `role` field to `"admin"` in your MongoDB `users` collection.
 
@@ -85,7 +86,10 @@ Update `server/.env` with your environment variables:
 ```bash
 cd client
 npm install
+cp .env.example .env
 ```
+Update `client/.env`:
+- `VITE_GOOGLE_CLIENT_ID` (the same Google OAuth 2.0 Web Client ID; never put client secrets in frontend `.env`)
 
 ## Running the Application
 
@@ -178,6 +182,19 @@ npm test
   - `400 Bad Request`: Missing or empty email/password, or invalid email format.
   - `401 Unauthorized`: Invalid email or password (`"Invalid email or password"`).
   - `500 Internal Server Error`: Unexpected server or configuration error.
+
+### Google Authentication (`POST /api/auth/google`)
+- **How It Works**:
+  1. The frontend loads Google Identity Services (GIS) using `VITE_GOOGLE_CLIENT_ID` and renders the **Continue with Google** button on Login and Register pages.
+  2. When the user signs in with Google, GIS returns a signed Google ID token (`credential`), which the frontend sends to `POST /api/auth/google`.
+  3. The backend verifies the ID token signature and audience (`GOOGLE_CLIENT_ID`) using `google-auth-library`, confirms `email_verified === true`, and either logs in the matching user, safely links `googleId` to an existing email account (without overwriting its password), or creates a new `role: "user"` account, returning the standard application JWT.
+- **Google Cloud Console Setup**:
+  1. Open [Google Cloud Console](https://console.cloud.google.com/) and create or select a project.
+  2. Go to **APIs & Services → OAuth consent screen**, configure **External** (or Internal), and add test users if in Testing mode.
+  3. Go to **APIs & Services → Credentials → Create Credentials → OAuth client ID** and choose **Web application**.
+  4. Add **Authorized JavaScript origins**: `http://localhost:5173` (and `http://localhost:5174` if using a secondary Vite port).
+  5. *(No backend redirect URI is required for GIS ID-token popup/One-Tap flow, though you may leave Authorized redirect URIs empty or add `http://localhost:5173`.)*
+  6. Copy the generated **Client ID** into `server/.env` (`GOOGLE_CLIENT_ID`) and `client/.env` (`VITE_GOOGLE_CLIENT_ID`).
 
 ### Authentication & Authorization Middleware
 - **How JWT Authentication Works**:

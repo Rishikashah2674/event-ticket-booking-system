@@ -111,4 +111,99 @@ describe('Authentication, State, and Protected Routes', () => {
     ).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: /admin dashboard/i })).not.toBeInTheDocument();
   });
+
+  it('renders Continue with Google on Login and Register pages and handles unconfigured client ID', async () => {
+    vi.stubEnv('VITE_GOOGLE_CLIENT_ID', '');
+    const { unmount } = render(
+      <MemoryRouter initialEntries={['/login']}>
+        <App />
+      </MemoryRouter>
+    );
+
+    const loginGoogleBtn = screen.getByRole('button', { name: /continue with google/i });
+    expect(loginGoogleBtn).toBeInTheDocument();
+    fireEvent.click(loginGoogleBtn);
+    expect(await screen.findByRole('alert')).toHaveTextContent(/VITE_GOOGLE_CLIENT_ID/i);
+    unmount();
+
+    render(
+      <MemoryRouter initialEntries={['/register']}>
+        <App />
+      </MemoryRouter>
+    );
+    expect(screen.getByRole('button', { name: /continue with google/i })).toBeInTheDocument();
+    vi.unstubAllEnvs();
+  });
+
+  it('authenticates with Google credential, stores JWT, and handles backend errors', async () => {
+    vi.stubEnv('VITE_GOOGLE_CLIENT_ID', 'test-client-id');
+    let capturedCallback;
+    window.google = {
+      accounts: {
+        id: {
+          initialize: vi.fn(({ callback }) => {
+            capturedCallback = callback;
+          }),
+          renderButton: vi.fn(),
+          prompt: vi.fn(),
+        },
+      },
+    };
+
+    authService.googleLogin.mockResolvedValueOnce({
+      success: true,
+      data: {
+        user: { id: 'g1', name: 'Google User', email: 'g@example.com', role: 'user' },
+        token: 'google.app.jwt',
+      },
+    });
+
+    const { unmount } = render(
+      <MemoryRouter initialEntries={['/login']}>
+        <App />
+      </MemoryRouter>
+    );
+
+    await waitFor(() => {
+      expect(capturedCallback).toBeTypeOf('function');
+      expect(window.google.accounts.id.renderButton).toHaveBeenCalledWith(
+        expect.any(HTMLElement),
+        expect.objectContaining({ text: 'continue_with' })
+      );
+    });
+
+    await capturedCallback({ credential: 'mock-google-id-token' });
+
+    await waitFor(() => {
+      expect(authService.googleLogin).toHaveBeenCalledWith('mock-google-id-token');
+      expect(localStorage.getItem('token')).toBe('google.app.jwt');
+    });
+    unmount();
+
+    // Error handling when Google auth fails
+    localStorage.clear();
+    authService.googleLogin.mockRejectedValueOnce({
+      response: { data: { message: 'Invalid Google authentication token' } },
+    });
+
+    render(
+      <MemoryRouter initialEntries={['/login']}>
+        <App />
+      </MemoryRouter>
+    );
+
+    await waitFor(() => {
+      expect(capturedCallback).toBeTypeOf('function');
+      expect(window.google.accounts.id.renderButton).toHaveBeenCalledWith(
+        expect.any(HTMLElement),
+        expect.objectContaining({ text: 'continue_with' })
+      );
+    });
+
+    await capturedCallback({ credential: 'bad-token' });
+    expect(await screen.findByRole('alert')).toHaveTextContent(/invalid google authentication token/i);
+
+    delete window.google;
+    vi.unstubAllEnvs();
+  });
 });

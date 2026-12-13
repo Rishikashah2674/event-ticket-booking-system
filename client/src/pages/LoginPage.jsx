@@ -7,6 +7,7 @@ import { PHOTOS } from '../utils/eventMedia';
 import AuthLayout from '../components/AuthLayout';
 import FormField from '../components/FormField';
 import Alert from '../components/Alert';
+import GoogleAuthButton from '../components/GoogleAuthButton';
 
 export default function LoginPage() {
   const { login } = useAuth();
@@ -87,6 +88,14 @@ export default function LoginPage() {
           {submitting ? 'Signing in...' : 'Sign In'}
         </button>
       </form>
+
+      <div className="mt-5">
+        <GoogleAuthButton
+          disabled={submitting}
+          onSuccess={(user) => navigate(user.role === 'admin' ? '/admin' : from, { replace: true })}
+          onError={(msg) => setError(msg)}
+        />
+      </div>
 
       <p className="mt-8 text-center text-sm text-muted">
         Don&apos;t have an account?{' '}
