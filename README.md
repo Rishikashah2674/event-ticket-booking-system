@@ -189,10 +189,90 @@ npm test
   router.post('/events', authenticate, authorizeRoles('admin'), eventController.createEvent);
   ```
 
+### Event Management API
+
+#### Event Model Overview
+- `name` (String, required)
+- `eventCode` (String, required, unique, uppercase)
+- `description` (String, required)
+- `category` (String, required)
+- `venue` (String, required)
+- `date` (Date, required, must be in the future)
+- `price` (Number, required, >= 0)
+- `totalSeats` (Number, required, >= 1)
+- `availableSeats` (Number, required, >= 0 and <= `totalSeats`)
+- `createdAt`, `updatedAt` (Timestamps)
+
+#### Endpoints & Permissions
+
+| Method | Endpoint | Access | Description |
+| :--- | :--- | :--- | :--- |
+| `POST` | `/api/events` | Admin only | Create a new event (`availableSeats` initialized to `totalSeats`) |
+| `GET` | `/api/events` | Public | List upcoming events, with optional search & filters |
+| `PUT` | `/api/events/:id` | Admin only | Update event details (protects existing booked seats) |
+| `DELETE` | `/api/events/:id` | Admin only | Delete an event (blocked with `409` if bookings exist) |
+| `PATCH` | `/api/events/:id/seats` | Admin only | Add a positive integer number of seats to `totalSeats` & `availableSeats` |
+
+#### Example: Create Event (`POST /api/events`)
+- **Request Body**:
+  ```json
+  {
+    "name": "Tech Summit 2026",
+    "eventCode": "TECH-2026",
+    "description": "Annual technology and software engineering conference.",
+    "category": "Technology",
+    "venue": "Grand Convention Center",
+    "date": "2026-12-28T10:00:00.000Z",
+    "price": 99.99,
+    "totalSeats": 100
+  }
+  ```
+- **Success Response (`201 Created`)**:
+  ```json
+  {
+    "success": true,
+    "message": "Event created successfully",
+    "data": {
+      "event": {
+        "id": "event_id",
+        "name": "Tech Summit 2026",
+        "eventCode": "TECH-2026",
+        "description": "Annual technology and software engineering conference.",
+        "category": "Technology",
+        "venue": "Grand Convention Center",
+        "date": "2026-12-28T10:00:00.000Z",
+        "price": 99.99,
+        "totalSeats": 100,
+        "availableSeats": 100
+      }
+    }
+  }
+  ```
+
+#### Example: Search & Filter Events (`GET /api/events`)
+- `GET /api/events?search=Acoustic` (matches `name`, `venue`, or `category`)
+- `GET /api/events?category=Music&minPrice=20&maxPrice=60&date=2026-12-28`
+
+#### Example: Add Seats (`PATCH /api/events/:id/seats`)
+- **Request Body**:
+  ```json
+  {
+    "additionalSeats": 25
+  }
+  ```
+
+#### Validation & Error Responses
+- `400 Bad Request`: Missing/invalid fields, past event date, invalid ObjectId, invalid query filters, invalid seat count, or reducing `totalSeats` below booked seats.
+- `401 Unauthorized`: Missing or invalid JWT on admin-protected endpoints.
+- `403 Forbidden`: Non-admin user attempting admin-only operations.
+- `404 Not Found`: Event ID does not exist.
+- `409 Conflict`: Duplicate `eventCode`, or attempting to delete an event with existing bookings.
+
 ## My AI Usage
 
 - **Project Setup & Architecture**: Used Google Antigravity to scaffold the initial `event-ticket-booking/` directory structure, configure Express, Mongoose, Jest/Supertest, React/Vite/Tailwind CSS, Vitest/React Testing Library, and implement the initial `GET /api/health` endpoint following the Red → Green → Refactor TDD cycle.
 - **User Registration API**: Used Google Antigravity to write the `POST /api/auth/register` integration tests (`server/tests/auth/register.test.js`) and implement the layered registration flow (`User.js`, `authValidator.js`, `authService.js`, `authController.js`, `authRoutes.js`) using `bcrypt` hashing and Mongoose validation.
 - **User Login API (JWT)**: Used Google Antigravity to write the `POST /api/auth/login` integration tests (`server/tests/auth/login.test.js`) and implement JWT-based authentication across `authValidator.js`, `authService.js`, `authController.js`, and `authRoutes.js` using strict TDD.
 - **Auth & Role Middleware**: Used Google Antigravity to write integration tests (`authMiddleware.test.js`, `authorizeRoles.test.js`) and implement `authMiddleware.js` and `authorizeRoles.js` using strict TDD.
+- **Event Management API**: Used Google Antigravity to write integration tests (`server/tests/events/eventManagement.test.js`) and implement the `Event` model, validators, service, controller, routes, and shared `AppError` utility using strict TDD.
 - **Note**: Original, complete AI conversation exports should be saved in the `prompts/` directory.

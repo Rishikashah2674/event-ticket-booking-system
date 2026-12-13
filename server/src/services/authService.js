@@ -2,15 +2,9 @@ const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 const env = require('../config/env');
+const AppError = require('../utils/AppError');
 
 const SALT_ROUNDS = 10;
-
-class AppError extends Error {
-  constructor(message, statusCode) {
-    super(message);
-    this.statusCode = statusCode;
-  }
-}
 
 const formatUserResponse = (user) => ({
   id: user._id.toString(),
