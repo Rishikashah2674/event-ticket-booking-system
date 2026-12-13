@@ -1,20 +1,17 @@
 # AI Conversation Exports (`prompts/`)
 
-This directory contains the genuine, chronological conversation exports between the developer and **Google Antigravity** throughout the development of the **EventPass (Event Ticket Booking System)** project.
+This directory contains the AI conversation records for the **EventPass (Event Ticket Booking System)** project.
 
-## Organization
+## AI Tools Used
+- **Google Antigravity**: Primary coding and testing assistant (project setup, Auth, Middleware, Event Management, Booking, Google Sign-In, Razorpay, PDF Tickets, compatibility endpoints, and deployment prep).
+- **ChatGPT**: Planning, understanding requirements, debugging guidance, and implementation review.
+- **Claude Code**: UI redesign (`ExploreEventsPage`, `EventDetailsPage`, `CategoryGrid`, `AuthLayout`, `ConfirmDialog`, `EventFormModal`) and sample-events seed script (`server/scripts/seedSampleEvents.js`).
 
-Each file corresponds to a major development stage and preserves the original user prompts (including follow-ups, corrections, and debugging requests) and the assistant's final responses:
+## Folder Contents & Formats
+- `antigravity-session-raw.jsonl` — Original unedited JSONL transcript (313 records) of the Google Antigravity session (user prompts + model responses, with local home directory paths redacted).
+- `claude-code-eventpass-export.jsonl` — Original unedited JSONL transcript (293 records) of the Claude Code session (`claude-code-eventpass-README.md` documents its scope, format, and security review).
+- `01-project-setup-and-health-check.md` … `08-final-integration-and-verification.md` — Chronological stage-by-stage Markdown logs for Tasks 1–8.
+- `EXPORTS_PENDING.md` — Tracks the pending ChatGPT export (requested on 13 December 2026; awaiting OpenAI delivery).
 
-1. `01-project-setup-and-health-check.md` — Initial project foundation, Express/React/Vite/Tailwind setup, Jest/Vitest configuration, and `GET /api/health` TDD cycle.
-2. `02-user-registration-and-dns-fix.md` — `POST /api/auth/register` strict TDD implementation and MongoDB Atlas SRV DNS resolution fix (`dns.setServers`).
-3. `03-user-login-and-jwt-auth.md` — `POST /api/auth/login` strict TDD implementation with `bcrypt` verification, JWT signing, and invalid email test verification.
-4. `04-jwt-middleware-and-github-push.md` — `authMiddleware` and `authorizeRoles` strict TDD implementation, Git workflow updates, OpenSSL TLS fix, and pushing to `origin/main`.
-5. `05-event-management-api.md` — `Event` model and all 6 Event Management endpoints (`POST`, `GET` with search/filter, `PUT`, `DELETE`, `PATCH /seats`) using strict TDD.
-6. `06-booking-api.md` — `Booking` model, atomic concurrency-safe seat reservation, `GET /api/bookings/my-bookings`, and atomic `PATCH /api/bookings/:id/cancel` using strict TDD.
-7. `07-frontend-development.md` — Complete React + Vite + Tailwind CSS frontend (`AuthContext`, `HomePage`, `EventModal`, `MyBookingsPage`, `AdminDashboardPage`, and Vitest + RTL tests).
-8. `08-final-integration-and-verification.md` — Final integration checks, full backend/frontend test runs, production build, security checks, and `README.md` updates.
-
-## Notes
-- Duplicate/accidental re-pasted turns were omitted to keep the log clean.
-- No `.env` contents, MongoDB credentials, or JWT secrets are included in any export.
+## Security Note
+- No `.env` contents, MongoDB credentials, JWT secrets, Google Client IDs/secrets, or Razorpay secrets are stored in this directory.

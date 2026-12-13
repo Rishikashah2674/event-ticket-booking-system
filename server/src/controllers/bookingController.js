@@ -13,7 +13,11 @@ const handleControllerError = (res, error) => {
 
 const createBooking = async (req, res) => {
   try {
-    const validation = validateCreateBookingInput(req.body);
+    const payload = {
+      ...req.body,
+      eventId: req.params.id || req.body.eventId,
+    };
+    const validation = validateCreateBookingInput(payload);
     if (!validation.isValid) {
       return res.status(400).json({
         success: false,

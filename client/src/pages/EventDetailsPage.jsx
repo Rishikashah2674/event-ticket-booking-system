@@ -62,6 +62,7 @@ function BookingPanel({ event, onBooked }) {
   const [successMsg, setSuccessMsg] = useState('');
 
   const { soldOut, almostFull, label } = getAvailability(event);
+  const hasStarted = event.date ? new Date(event.date) <= new Date() : false;
   const maxSelectable = Math.max(1, event.availableSeats);
   const totalPrice = event.price * ticketCount;
   const seatsPct =
@@ -273,6 +274,10 @@ function BookingPanel({ event, onBooked }) {
                 Create an account
               </Link>
             </p>
+          </div>
+        ) : hasStarted ? (
+          <div className="mt-5 rounded-2xl border border-coral/30 bg-coral/10 p-4 text-center text-sm font-semibold text-coral">
+            Booking is closed because this event has already started.
           </div>
         ) : soldOut ? (
           <div className="mt-5 rounded-2xl border border-coral/30 bg-coral/10 p-4 text-center text-sm font-semibold text-coral">

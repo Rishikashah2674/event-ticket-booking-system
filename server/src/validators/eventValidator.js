@@ -164,7 +164,8 @@ const validateEventQuery = (query = {}) => {
 
 const validateAddSeatsInput = (body = {}) => {
   const errors = [];
-  const { additionalSeats } = body;
+  const additionalSeats =
+    body.additionalSeats !== undefined ? body.additionalSeats : body.seats;
 
   if (!Number.isInteger(additionalSeats) || additionalSeats < 1) {
     errors.push('additionalSeats must be a positive integer');
