@@ -137,8 +137,39 @@ npm test
   - `409 Conflict`: A user with the provided email already exists.
   - `500 Internal Server Error`: Unexpected server or database error.
 
+### User Login
+- **Endpoint**: `POST /api/auth/login`
+- **Request Body**:
+  ```json
+  {
+    "email": "john@example.com",
+    "password": "SecurePass123"
+  }
+  ```
+- **Success Response (`200 OK`)**:
+  ```json
+  {
+    "success": true,
+    "message": "Login successful",
+    "data": {
+      "user": {
+        "id": "user_id",
+        "name": "John Doe",
+        "email": "john@example.com",
+        "role": "user"
+      },
+      "token": "JWT_TOKEN"
+    }
+  }
+  ```
+- **Error Responses**:
+  - `400 Bad Request`: Missing or empty email/password, or invalid email format.
+  - `401 Unauthorized`: Invalid email or password (`"Invalid email or password"`).
+  - `500 Internal Server Error`: Unexpected server or configuration error.
+
 ## My AI Usage
 
 - **Project Setup & Architecture**: Used Google Antigravity to scaffold the initial `event-ticket-booking/` directory structure, configure Express, Mongoose, Jest/Supertest, React/Vite/Tailwind CSS, Vitest/React Testing Library, and implement the initial `GET /api/health` endpoint following the Red → Green → Refactor TDD cycle.
 - **User Registration API**: Used Google Antigravity to write the `POST /api/auth/register` integration tests (`server/tests/auth/register.test.js`) and implement the layered registration flow (`User.js`, `authValidator.js`, `authService.js`, `authController.js`, `authRoutes.js`) using `bcrypt` hashing and Mongoose validation.
+- **User Login API (JWT)**: Used Google Antigravity to write the `POST /api/auth/login` integration tests (`server/tests/auth/login.test.js`) and implement JWT-based authentication across `authValidator.js`, `authService.js`, `authController.js`, and `authRoutes.js` using strict TDD.
 - **Note**: Original, complete AI conversation exports should be saved in the `prompts/` directory.

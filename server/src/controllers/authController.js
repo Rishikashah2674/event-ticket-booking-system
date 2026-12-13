@@ -1,5 +1,18 @@
-const { validateRegisterInput } = require('../validators/authValidator');
-const { registerUser } = require('../services/authService');
+const {
+  validateRegisterInput,
+  validateLoginInput,
+} = require('../validators/authValidator');
+const { registerUser, loginUser } = require('../services/authService');
+
+const handleControllerError = (res, error) => {
+  const statusCode = error.statusCode || 500;
+  const message = statusCode === 500 ? 'Internal server error' : error.message;
+
+  return res.status(statusCode).json({
+    success: false,
+    message,
+  });
+};
 
 const register = async (req, res) => {
   try {
@@ -20,17 +33,34 @@ const register = async (req, res) => {
       data: { user },
     });
   } catch (error) {
-    const statusCode = error.statusCode || 500;
-    const message =
-      statusCode === 500 ? 'Internal server error' : error.message;
+    return handleControllerError(res, error);
+  }
+};
 
-    return res.status(statusCode).json({
-      success: false,
-      message,
+const login = async (req, res) => {
+  try {
+    const validation = validateLoginInput(req.body);
+    if (!validation.isValid) {
+      return res.status(400).json({
+        success: false,
+        message: validation.errors[0],
+        errors: validation.errors,
+      });
+    }
+
+    const data = await loginUser(validation.data);
+
+    return res.status(200).json({
+      success: true,
+      message: 'Login successful',
+      data,
     });
+  } catch (error) {
+    return handleControllerError(res, error);
   }
 };
 
 module.exports = {
   register,
+  login,
 };

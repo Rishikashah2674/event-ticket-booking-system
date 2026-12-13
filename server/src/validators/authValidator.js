@@ -1,10 +1,13 @@
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+const normalizeEmail = (email) =>
+  typeof email === 'string' ? email.trim().toLowerCase() : '';
+
 const validateRegisterInput = (body = {}) => {
   const errors = [];
 
   const name = typeof body.name === 'string' ? body.name.trim() : '';
-  const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
+  const email = normalizeEmail(body.email);
   const password = typeof body.password === 'string' ? body.password : '';
 
   if (!name) {
@@ -30,6 +33,30 @@ const validateRegisterInput = (body = {}) => {
   };
 };
 
+const validateLoginInput = (body = {}) => {
+  const errors = [];
+
+  const email = normalizeEmail(body.email);
+  const password = typeof body.password === 'string' ? body.password : '';
+
+  if (!email) {
+    errors.push('Email is required');
+  } else if (!EMAIL_REGEX.test(email)) {
+    errors.push('Invalid email format');
+  }
+
+  if (!password) {
+    errors.push('Password is required');
+  }
+
+  return {
+    isValid: errors.length === 0,
+    errors,
+    data: { email, password },
+  };
+};
+
 module.exports = {
   validateRegisterInput,
+  validateLoginInput,
 };
