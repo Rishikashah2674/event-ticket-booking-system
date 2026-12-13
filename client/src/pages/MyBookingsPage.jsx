@@ -1,6 +1,10 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { getMyBookings, cancelBooking } from '../services/bookingService';
+import {
+  getMyBookings,
+  cancelBooking,
+  downloadBookingTicket,
+} from '../services/bookingService';
 import {
   extractErrorMessage,
   formatCurrency,
@@ -64,6 +68,7 @@ export default function MyBookingsPage() {
   const [feedback, setFeedback] = useState('');
   const [confirmingBooking, setConfirmingBooking] = useState(null);
   const [cancellingId, setCancellingId] = useState(null);
+  const [downloadingId, setDownloadingId] = useState(null);
   const [tab, setTab] = useState('all');
 
   const fetchBookings = useCallback(async () => {
@@ -97,6 +102,18 @@ export default function MyBookingsPage() {
       setError(extractErrorMessage(err, 'Could not cancel booking'));
     } finally {
       setCancellingId(null);
+    }
+  };
+
+  const handleDownloadTicket = async (bookingId) => {
+    setDownloadingId(bookingId);
+    setError('');
+    try {
+      await downloadBookingTicket(bookingId);
+    } catch (err) {
+      setError(extractErrorMessage(err, 'Could not download ticket PDF'));
+    } finally {
+      setDownloadingId(null);
     }
   };
 
@@ -315,15 +332,28 @@ export default function MyBookingsPage() {
                       </dl>
                     </div>
 
-                    {canCancel && (
-                      <button
-                        type="button"
-                        onClick={() => setConfirmingBooking(booking)}
-                        className="btn shrink-0 border border-coral/40 bg-coral/10 text-coral hover:bg-coral/20"
-                      >
-                        Cancel Booking
-                      </button>
-                    )}
+                    <div className="flex flex-wrap items-center gap-2">
+                      {isConfirmed && booking.paymentStatus === 'paid' && (
+                        <button
+                          type="button"
+                          onClick={() => handleDownloadTicket(booking.id)}
+                          disabled={downloadingId === booking.id}
+                          className="btn shrink-0 border border-brand/40 bg-brand/15 text-snow hover:bg-brand/25 disabled:opacity-60"
+                        >
+                          <Icon name="ticket" className="h-4 w-4 text-lavender" />
+                          {downloadingId === booking.id ? 'Downloading...' : 'Download Ticket'}
+                        </button>
+                      )}
+                      {canCancel && (
+                        <button
+                          type="button"
+                          onClick={() => setConfirmingBooking(booking)}
+                          className="btn shrink-0 border border-coral/40 bg-coral/10 text-coral hover:bg-coral/20"
+                        >
+                          Cancel Booking
+                        </button>
+                      )}
+                    </div>
                   </div>
                 </article>
               );

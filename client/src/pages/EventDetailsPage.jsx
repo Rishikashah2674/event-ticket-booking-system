@@ -6,6 +6,7 @@ import {
   verifyRazorpayPayment,
   cancelRazorpayOrder,
 } from '../services/paymentService';
+import { downloadBookingTicket } from '../services/bookingService';
 import { loadRazorpayScript } from '../utils/razorpayCheckout';
 import { useAuth } from '../hooks/useAuth';
 import {
@@ -23,6 +24,19 @@ import Spinner from '../components/Spinner';
 import EventCard from '../components/EventCard';
 
 function InfoTile({ icon, label, value, sub }) {
+  const handleDownloadTicket = async () => {
+    if (!confirmedBookingId || downloadingPdf) return;
+    setDownloadingPdf(true);
+    setError('');
+    try {
+      await downloadBookingTicket(confirmedBookingId);
+    } catch (err) {
+      setError(extractErrorMessage(err, 'Unable to download ticket PDF.'));
+    } finally {
+      setDownloadingPdf(false);
+    }
+  };
+
   return (
     <div className="flex items-start gap-3 rounded-2xl border border-line bg-ink/60 p-4">
       <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand/15 text-lavender">
@@ -42,6 +56,8 @@ function BookingPanel({ event, onBooked }) {
   const location = useLocation();
   const [ticketCount, setTicketCount] = useState(1);
   const [submitting, setSubmitting] = useState(false);
+  const [downloadingPdf, setDownloadingPdf] = useState(false);
+  const [confirmedBookingId, setConfirmedBookingId] = useState(null);
   const [error, setError] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
 
@@ -67,6 +83,7 @@ function BookingPanel({ event, onBooked }) {
 
     setError('');
     setSuccessMsg('');
+    setConfirmedBookingId(null);
 
     if (!Number.isInteger(ticketCount) || ticketCount < 1 || ticketCount > event.availableSeats) {
       setError(`Please select between 1 and ${event.availableSeats} tickets.`);
@@ -89,7 +106,7 @@ function BookingPanel({ event, onBooked }) {
         ticketCount,
       });
 
-      const { orderId, amount, currency, keyId } = orderRes.data;
+      const { orderId, amount, currency, keyId, bookingId } = orderRes.data;
       createdOrderId = orderId;
       const checkoutKey = keyId || import.meta.env.VITE_RAZORPAY_KEY_ID;
 
@@ -109,11 +126,12 @@ function BookingPanel({ event, onBooked }) {
         },
         handler: async (response) => {
           try {
-            await verifyRazorpayPayment({
+            const verifyRes = await verifyRazorpayPayment({
               razorpay_order_id: response.razorpay_order_id,
               razorpay_payment_id: response.razorpay_payment_id,
               razorpay_signature: response.razorpay_signature,
             });
+            setConfirmedBookingId(verifyRes?.data?.booking?.id || bookingId || null);
             setSuccessMsg(
               `Booking confirmed! ${ticketCount} ${ticketCount === 1 ? 'ticket' : 'tickets'} reserved for ${event.name}.`
             );
@@ -161,6 +179,19 @@ function BookingPanel({ event, onBooked }) {
     }
   };
 
+  const handleDownloadTicket = async () => {
+    if (!confirmedBookingId || downloadingPdf) return;
+    setDownloadingPdf(true);
+    setError('');
+    try {
+      await downloadBookingTicket(confirmedBookingId);
+    } catch (err) {
+      setError(extractErrorMessage(err, 'Unable to download ticket PDF.'));
+    } finally {
+      setDownloadingPdf(false);
+    }
+  };
+
   return (
     <div className="surface relative overflow-hidden p-6 shadow-card">
       <div
@@ -203,12 +234,25 @@ function BookingPanel({ event, onBooked }) {
         <div className="mt-5 space-y-3">
           <Alert type="error" message={error} onDismiss={() => setError('')} />
           <Alert type="success" message={successMsg}>
-            <Link
-              to="/my-bookings"
-              className="mt-1 inline-flex items-center gap-1 text-xs font-semibold text-emerald-200 underline-offset-2 hover:underline"
-            >
-              View My Bookings <Icon name="arrowRight" className="h-3.5 w-3.5" />
-            </Link>
+            <div className="mt-2 flex flex-wrap items-center gap-3">
+              {confirmedBookingId && (
+                <button
+                  type="button"
+                  onClick={handleDownloadTicket}
+                  disabled={downloadingPdf}
+                  className="btn-primary px-3.5 py-1.5 text-xs"
+                >
+                  <Icon name="ticket" className="h-3.5 w-3.5" />
+                  {downloadingPdf ? 'Generating PDF...' : 'Download Ticket PDF'}
+                </button>
+              )}
+              <Link
+                to="/my-bookings"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-200 underline-offset-2 hover:underline"
+              >
+                View My Bookings <Icon name="arrowRight" className="h-3.5 w-3.5" />
+              </Link>
+            </div>
           </Alert>
         </div>
 
@@ -351,7 +395,20 @@ export default function EventDetailsPage() {
   const categoryMeta = useMemo(() => getCategoryMeta(event?.category), [event?.category]);
 
   if (loading) {
-    return (
+    const handleDownloadTicket = async () => {
+    if (!confirmedBookingId || downloadingPdf) return;
+    setDownloadingPdf(true);
+    setError('');
+    try {
+      await downloadBookingTicket(confirmedBookingId);
+    } catch (err) {
+      setError(extractErrorMessage(err, 'Unable to download ticket PDF.'));
+    } finally {
+      setDownloadingPdf(false);
+    }
+  };
+
+  return (
       <div className="container-page py-16">
         <Spinner label="Loading event details..." />
       </div>
@@ -359,7 +416,20 @@ export default function EventDetailsPage() {
   }
 
   if (!event) {
-    return (
+    const handleDownloadTicket = async () => {
+    if (!confirmedBookingId || downloadingPdf) return;
+    setDownloadingPdf(true);
+    setError('');
+    try {
+      await downloadBookingTicket(confirmedBookingId);
+    } catch (err) {
+      setError(extractErrorMessage(err, 'Unable to download ticket PDF.'));
+    } finally {
+      setDownloadingPdf(false);
+    }
+  };
+
+  return (
       <div className="container-page py-20">
         <div className="surface mx-auto flex max-w-lg flex-col items-center p-10 text-center">
           <span className="inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-coral/15 text-coral">
@@ -382,6 +452,19 @@ export default function EventDetailsPage() {
   }
 
   const { place, city } = splitVenue(event.venue);
+
+  const handleDownloadTicket = async () => {
+    if (!confirmedBookingId || downloadingPdf) return;
+    setDownloadingPdf(true);
+    setError('');
+    try {
+      await downloadBookingTicket(confirmedBookingId);
+    } catch (err) {
+      setError(extractErrorMessage(err, 'Unable to download ticket PDF.'));
+    } finally {
+      setDownloadingPdf(false);
+    }
+  };
 
   return (
     <div>

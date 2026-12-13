@@ -68,6 +68,13 @@ const bookingSchema = new mongoose.Schema(
       type: Date,
       default: null,
     },
+    tickets: [
+      {
+        _id: false,
+        ticketNumber: { type: String, required: true },
+        qrCodeId: { type: String, required: true },
+      },
+    ],
   },
   {
     timestamps: true,

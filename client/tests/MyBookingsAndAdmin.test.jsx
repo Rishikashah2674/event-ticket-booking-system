@@ -24,7 +24,7 @@ describe('My Bookings and Admin Dashboard', () => {
     const futureDate = new Date(Date.now() + 86400000 * 5).toISOString();
     bookingService.getMyBookings.mockResolvedValue({
       success: true,
-      count: 1,
+      count: 2,
       data: {
         bookings: [
           {
@@ -33,6 +33,7 @@ describe('My Bookings and Admin Dashboard', () => {
             totalPrice: 100,
             bookingDate: new Date().toISOString(),
             status: 'confirmed',
+            paymentStatus: 'paid',
             event: {
               id: 'e1',
               name: 'Jazz Night',
@@ -41,10 +42,26 @@ describe('My Bookings and Admin Dashboard', () => {
               date: futureDate,
             },
           },
+          {
+            id: 'b2',
+            ticketCount: 1,
+            totalPrice: 50,
+            bookingDate: new Date().toISOString(),
+            status: 'pending',
+            paymentStatus: 'pending',
+            event: {
+              id: 'e1',
+              name: 'Pending Jazz',
+              eventCode: 'JAZZ-02',
+              venue: 'Blue Note',
+              date: futureDate,
+            },
+          },
         ],
       },
     });
     bookingService.cancelBooking.mockResolvedValue({ success: true });
+    bookingService.downloadBookingTicket.mockResolvedValue(new Blob(['%PDF-1.4']));
 
     render(
       <MemoryRouter initialEntries={['/my-bookings']}>
@@ -53,6 +70,14 @@ describe('My Bookings and Admin Dashboard', () => {
     );
 
     expect(await screen.findByText('Jazz Night')).toBeInTheDocument();
+    // Only the confirmed & paid booking shows Download Ticket (pending does not)
+    const downloadBtns = screen.getAllByRole('button', { name: /download ticket/i });
+    expect(downloadBtns).toHaveLength(1);
+    fireEvent.click(downloadBtns[0]);
+    await waitFor(() => {
+      expect(bookingService.downloadBookingTicket).toHaveBeenCalledWith('b1');
+    });
+
     fireEvent.click(screen.getByRole('button', { name: /cancel booking/i }));
     fireEvent.click(screen.getByRole('button', { name: /confirm cancel/i }));
 

@@ -4,9 +4,11 @@ import { vi } from 'vitest';
 import App from '../src/App';
 import * as eventService from '../src/services/eventService';
 import * as paymentService from '../src/services/paymentService';
+import * as bookingService from '../src/services/bookingService';
 
 vi.mock('../src/services/eventService');
 vi.mock('../src/services/paymentService');
+vi.mock('../src/services/bookingService');
 
 const mockEvents = [
   {
@@ -136,6 +138,13 @@ describe('Events Browsing, Search/Filters, and Razorpay Booking', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent(/booking confirmed/i);
     expect(screen.getByText('17 seats left')).toBeInTheDocument();
+
+    bookingService.downloadBookingTicket.mockResolvedValue(new Blob(['%PDF-1.4']));
+    const downloadBtn = screen.getByRole('button', { name: /download ticket pdf/i });
+    fireEvent.click(downloadBtn);
+    await waitFor(() => {
+      expect(bookingService.downloadBookingTicket).toHaveBeenCalledWith('b1');
+    });
   });
 
   it('handles Razorpay checkout dismissal and payment failure cleanly', async () => {

@@ -1,5 +1,6 @@
 const { validateCreateBookingInput } = require('../validators/bookingValidator');
 const bookingService = require('../services/bookingService');
+const ticketPdfService = require('../services/ticketPdfService');
 
 const handleControllerError = (res, error) => {
   const statusCode = error.statusCode || 500;
@@ -58,8 +59,26 @@ const cancelBooking = async (req, res) => {
   }
 };
 
+const downloadTicket = async (req, res) => {
+  try {
+    const pdfBuffer = await ticketPdfService.generateTicketPdfBuffer(
+      req.params.id,
+      req.user
+    );
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="eventpass-tickets-${req.params.id}.pdf"`
+    );
+    return res.status(200).send(pdfBuffer);
+  } catch (error) {
+    return handleControllerError(res, error);
+  }
+};
+
 module.exports = {
   createBooking,
   getMyBookings,
   cancelBooking,
+  downloadTicket,
 };

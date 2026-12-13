@@ -4,6 +4,7 @@ const {
   createBooking,
   getMyBookings,
   cancelBooking,
+  downloadTicket,
 } = require('../controllers/bookingController');
 
 const router = express.Router();
@@ -12,6 +13,7 @@ router.use(authenticate);
 
 router.post('/', createBooking);
 router.get('/my-bookings', getMyBookings);
+router.get('/:id/ticket', downloadTicket);
 router.patch('/:id/cancel', cancelBooking);
 
 module.exports = router;
