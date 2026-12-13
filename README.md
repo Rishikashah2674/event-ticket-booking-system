@@ -1,0 +1,111 @@
+# Event Ticket Booking System
+
+A full-stack Event Ticket Booking System built with the MERN stack (MongoDB, Express.js, React.js, Node.js) following Test-Driven Development (TDD), SOLID principles, and a clean layered architecture.
+
+## Project Overview
+
+This project is an assessment application designed to demonstrate professional software engineering practices, including:
+- **Test-Driven Development (TDD)**: Red → Green → Refactor workflow.
+- **Layered Backend Architecture**: Separation of routes, controllers, services, models, middleware, and configuration.
+- **Modular Frontend Architecture**: React + Vite + Tailwind CSS with Vitest and React Testing Library.
+
+## Technology Stack
+
+### Frontend
+- React.js (Vite)
+- JavaScript (ES6+)
+- HTML5 & CSS3
+- Tailwind CSS
+- React Router
+- Axios
+- Vitest & React Testing Library
+
+### Backend
+- Node.js & Express.js
+- JavaScript (ES6+)
+- MongoDB & Mongoose
+- JWT Authentication & bcrypt (planned for upcoming phases)
+- Jest & Supertest
+
+## Project Structure
+
+```text
+event-ticket-booking/
+├── client/                 # React + Vite frontend
+│   ├── src/
+│   │   ├── assets/         # Static assets (images, icons)
+│   │   ├── components/     # Reusable UI components
+│   │   ├── context/        # React Context providers
+│   │   ├── hooks/          # Custom React hooks
+│   │   ├── layouts/        # Page layout wrappers
+│   │   ├── pages/          # Route-level page components
+│   │   ├── services/       # API client & service modules
+│   │   └── utils/          # Frontend helper functions
+│   └── tests/              # Frontend unit/component tests
+├── server/                 # Node.js + Express backend
+│   ├── src/
+│   │   ├── config/         # Environment & database configuration
+│   │   ├── controllers/    # HTTP request/response handlers
+│   │   ├── middleware/     # Auth, error handling, etc.
+│   │   ├── models/         # Mongoose schemas
+│   │   ├── routes/         # Express route definitions
+│   │   ├── services/       # Business logic layer
+│   │   ├── utils/          # Reusable backend utilities
+│   │   └── validators/     # Request validation schemas/helpers
+│   └── tests/              # Jest & Supertest unit/integration tests
+├── prompts/                # Original AI conversation exports
+├── screenshots/            # Application & test screenshots
+├── .gitignore
+└── README.md
+```
+
+## Installation (Initial Setup)
+
+### 1. Backend Setup
+```bash
+cd server
+npm install
+cp .env.example .env
+```
+Update `server/.env` with your local MongoDB or MongoDB Atlas connection string.
+
+### 2. Frontend Setup
+```bash
+cd client
+npm install
+```
+
+## Running the Application
+
+### Start Backend (Development)
+```bash
+cd server
+npm run dev
+```
+The API will run on `http://localhost:5000` (or the `PORT` configured in `.env`).
+
+### Start Frontend (Development)
+```bash
+cd client
+npm run dev
+```
+The frontend will run on `http://localhost:5173`.
+
+## Testing
+
+### Backend Tests (Jest + Supertest)
+```bash
+cd server
+npm test
+```
+
+### Frontend Tests (Vitest + React Testing Library)
+```bash
+cd client
+npm test
+```
+
+## My AI Usage
+
+- **Project Setup & Architecture**: Used Google Antigravity to scaffold the initial `event-ticket-booking/` directory structure, configure Express, Mongoose, Jest/Supertest, React/Vite/Tailwind CSS, Vitest/React Testing Library, and implement the initial `GET /api/health` endpoint following the Red → Green → Refactor TDD cycle.
+- **Note**: Original, complete AI conversation exports should be saved in the `prompts/` directory.
