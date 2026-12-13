@@ -167,9 +167,32 @@ npm test
   - `401 Unauthorized`: Invalid email or password (`"Invalid email or password"`).
   - `500 Internal Server Error`: Unexpected server or configuration error.
 
+### Authentication & Authorization Middleware
+- **How JWT Authentication Works**:
+  Protected routes use `authenticate` (`server/src/middleware/authMiddleware.js`) to extract the JWT from the `Authorization` header, verify its signature with `JWT_SECRET`, confirm the user still exists in MongoDB, and attach `{ id, name, email, role }` to `req.user` (without exposing passwords).
+- **Authorization Header Example**:
+  ```http
+  Authorization: Bearer <your_jwt_token>
+  ```
+- **`401 Unauthorized` vs `403 Forbidden`**:
+  - `401 Unauthorized`: The request lacks valid authentication credentials (missing header, invalid `Bearer` format, malformed/expired/invalid JWT, or deleted user).
+  - `403 Forbidden`: The user is authenticated, but their `role` does not have permission to access the requested resource.
+- **Protecting Future Routes**:
+  ```js
+  const authenticate = require('../middleware/authMiddleware');
+  const authorizeRoles = require('../middleware/authorizeRoles');
+
+  // Any authenticated user
+  router.get('/profile', authenticate, profileController.getProfile);
+
+  // Admin-only route
+  router.post('/events', authenticate, authorizeRoles('admin'), eventController.createEvent);
+  ```
+
 ## My AI Usage
 
 - **Project Setup & Architecture**: Used Google Antigravity to scaffold the initial `event-ticket-booking/` directory structure, configure Express, Mongoose, Jest/Supertest, React/Vite/Tailwind CSS, Vitest/React Testing Library, and implement the initial `GET /api/health` endpoint following the Red → Green → Refactor TDD cycle.
 - **User Registration API**: Used Google Antigravity to write the `POST /api/auth/register` integration tests (`server/tests/auth/register.test.js`) and implement the layered registration flow (`User.js`, `authValidator.js`, `authService.js`, `authController.js`, `authRoutes.js`) using `bcrypt` hashing and Mongoose validation.
 - **User Login API (JWT)**: Used Google Antigravity to write the `POST /api/auth/login` integration tests (`server/tests/auth/login.test.js`) and implement JWT-based authentication across `authValidator.js`, `authService.js`, `authController.js`, and `authRoutes.js` using strict TDD.
+- **Auth & Role Middleware**: Used Google Antigravity to write integration tests (`authMiddleware.test.js`, `authorizeRoles.test.js`) and implement `authMiddleware.js` and `authorizeRoles.js` using strict TDD.
 - **Note**: Original, complete AI conversation exports should be saved in the `prompts/` directory.
